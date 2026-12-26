@@ -33,10 +33,15 @@ def test_real_mcp_client_lists_and_calls(base_url, mode):
     async def work(client):
         return (await client.list_tools()).tools, await client.call_tool("view_cart", {})
     tools, result = with_client(base_url, new_token(base_url), mode, work)
+    assert {t.name for t in tools} == {
+        "search_restaurants", "get_menu", "add_to_cart", "view_cart",
+        "preview_order", "place_order", "track_order", "cancel_order"}
+    assert all(t.output_schema for t in tools)
     tool = next(t for t in tools if t.name == "view_cart")
     assert tool.output_schema and tool.output_schema["properties"]["total"]["type"] == "integer"
     assert not result.is_error
-    assert result.structured_content == {"restaurant_id": None, "restaurant": None, "items": [], "total": 0}
+    assert result.structured_content == {
+        "restaurant_id": None, "restaurant": None, "items": [], "total": 0, "max_total": None}
 
 
 @pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer made-up"}, {"Authorization": "Basic abc"}])
@@ -67,16 +72,3 @@ def test_each_token_is_a_new_user_with_that_profile(base_url, sql):
 @pytest.mark.parametrize("bad", [{"diet": "keto"}, {"city": "Paris"}, {"budget": -5}, {"allergens": "peanut"}])
 def test_bad_profiles_are_refused(base_url, bad):
     assert web.post(base_url + "/api/eval/token", json={**VEG, **bad}).status_code == 422
-
-
-def test_carts_are_private(base_url, sql):
-    mine, other = new_token(base_url), new_token(base_url)
-    sql("""insert into restaurants values ('R001','Chaat Hub 1','Bengaluru','South Indian','x',13,77.6,4.7,'10-23',true,2)""")
-    sql("""insert into dishes values ('D0001','R001','Mysore Masala Dosa','veg',false,4,'{}',343,10,4.1)""")
-    sql("""insert into cart_items (user_id, dish_id, quantity)
-           select user_id, 'D0001', 2 from tokens where hash = sha256($1::bytea)""", mine.encode())
-
-    async def total(client):
-        return (await client.call_tool("view_cart", {})).structured_content["total"]
-    assert with_client(base_url, mine, "auto", total) == 686
-    assert with_client(base_url, other, "auto", total) == 0

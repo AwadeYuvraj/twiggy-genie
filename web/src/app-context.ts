@@ -1,0 +1,21 @@
+import { createContext, use } from 'react'
+import type { Cart, Catalog, Me, Order } from './api'
+
+export interface AppState {
+  me: Me
+  catalog: Catalog
+  cart: Cart
+  /** The latest order, kept up to date live until it is delivered. */
+  latest: Order | null
+  go: (path: string) => void
+  toast: (message: string) => void
+  /** Make the amount of a dish exact. Asks first if it would replace another restaurant's food. */
+  setItem: (dishId: string, quantity: number) => Promise<void>
+  orderAgain: (order: Order) => Promise<void>
+  onPlaced: (order: Order) => void
+  setLatest: (order: Order) => void
+  saveMe: (me: Me) => Promise<void>
+  logOut: () => Promise<void>
+}
+export const AppContext = createContext<AppState | null>(null)
+export const useApp = () => use(AppContext)!

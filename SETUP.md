@@ -29,13 +29,23 @@ In a second terminal, run the tests:
 python -m uv run pytest -q
 ```
 
+After changing anything in `web/`, rebuild the site into `public/` (first time only, run `npm install --prefix web` before it):
+
+```powershell
+npm run build --prefix web
+```
+
 ## 3. Go live
 
 1. Copy `.env.example` to `.env` and paste the Neon **pooled** connection string as `DATABASE_URL`. Never commit `.env`.
-2. Create the tables in Neon:
+2. Create the tables in Neon, then load the restaurants and dishes. Both are safe to run again:
 
 ```powershell
 python -m uv run python -m scripts.setup_db
+```
+
+```powershell
+python -m uv run python -m scripts.seed
 ```
 
 3. Push this folder to the public GitHub repo.

@@ -13,6 +13,8 @@ import asyncpg
 import httpx
 import pytest
 
+from scripts.seed import seed
+
 DSN = "postgresql://twiggy:twiggy@127.0.0.1:54329/twiggy_test"  # local only, wiped on every run
 PORT = 8765
 LIVE_URL = os.environ.get("LIVE_URL", "").rstrip("/")
@@ -45,6 +47,7 @@ def base_url():
         db = await asyncpg.connect(DSN)
         await db.execute("drop schema public cascade; create schema public")
         await db.execute(Path("db/schema.sql").read_text("utf8"))
+        await seed(db)
         await db.close()
     asyncio.run(reset())
     server = subprocess.Popen(

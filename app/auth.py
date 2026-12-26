@@ -1,48 +1,88 @@
-"""Bearer tokens. Only a SHA-256 hash is stored, so a leaked database gives nobody a working token."""
+"""Users, passwords and bearer tokens. Only a SHA-256 hash of a token is stored, so a leaked database gives nobody one."""
+import asyncio
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+from argon2 import PasswordHasher
+from argon2.exceptions import Argon2Error, InvalidHashError
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken
 
 from app.db import pool
 from app.profiles import CITY_CENTRES, Profile
 
+passwords = PasswordHasher()  # argon2id with the library's recommended settings
+DUMMY_HASH = passwords.hash("nobody has this password")  # makes a wrong email take as long as a wrong password
+
 
 def _hash(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
 
 
-async def create_eval_user(profile: Profile, days: int) -> str:
-    """Make a fresh user with this profile and return a token for /mcp."""
-    token = "twg_" + secrets.token_urlsafe(32)
+async def _add_user(db, profile: Profile, *, email: str | None, password_hash: str | None, name: str) -> UUID:
     lat, lng = CITY_CENTRES[profile.city]
-    async with pool().acquire() as db, db.transaction():
-        user_id = await db.fetchval("insert into users (is_eval) values (true) returning id")
-        await db.execute(
-            """insert into profiles (user_id, city, address, lat, lng, diet, allergens, budget)
-               values ($1, $2, $3, $4, $5, $6, $7, $8)""",
-            user_id, profile.city, f"{profile.city} centre", lat, lng,
-            profile.diet, profile.allergens, profile.budget,
-        )
-        await db.execute("insert into carts (user_id) values ($1)", user_id)
-        await db.execute(
-            "insert into tokens (hash, user_id, kind, expires_at) values ($1, $2, 'mcp', $3)",
-            _hash(token), user_id, datetime.now(UTC) + timedelta(days=days),
-        )
+    user_id = await db.fetchval(
+        "insert into users (email, password_hash, is_eval) values ($1, $2, $3) returning id",
+        email, password_hash, email is None)
+    await db.execute(
+        """insert into profiles (user_id, name, city, address, lat, lng, diet, allergens, budget)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)""",
+        user_id, name, profile.city, f"{profile.city} centre", lat, lng, profile.diet, profile.allergens, profile.budget)
+    await db.execute("insert into carts (user_id) values ($1)", user_id)
+    return user_id
+
+
+async def issue_token(db, user_id: UUID, kind: str, days: int) -> str:
+    """kind is 'web' for the site's login cookie, 'mcp' for a token the user gives to an assistant."""
+    token = "twg_" + secrets.token_urlsafe(32)
+    await db.execute(
+        "insert into tokens (hash, user_id, kind, expires_at) values ($1, $2, $3, $4)",
+        _hash(token), user_id, kind, datetime.now(UTC) + timedelta(days=days))
     return token
+
+
+async def create_guest(profile: Profile, kind: str, days: int) -> str:
+    """Make a fresh user with no password and return a token. Used by /api/eval/token and "Try without an account"."""
+    async with pool().acquire() as db, db.transaction():
+        return await issue_token(db, await _add_user(db, profile, email=None, password_hash=None, name="Guest"), kind, days)
+
+
+async def sign_up(email: str, password: str, name: str, profile: Profile, days: int) -> str | None:
+    """Returns a web token, or None if the email is taken."""
+    password_hash = await asyncio.to_thread(passwords.hash, password)
+    async with pool().acquire() as db, db.transaction():
+        if await db.fetchval("select 1 from users where email = $1", email):
+            return None
+        user_id = await _add_user(db, profile, email=email, password_hash=password_hash, name=name)
+        return await issue_token(db, user_id, "web", days)
+
+
+async def log_in(email: str, password: str, days: int) -> str | None:
+    row = await pool().fetchrow("select id, password_hash from users where email = $1", email)
+    try:
+        await asyncio.to_thread(passwords.verify, row["password_hash"] if row else DUMMY_HASH, password)
+    except (Argon2Error, InvalidHashError):
+        return None
+    return await issue_token(pool(), row["id"], "web", days) if row else None
+
+
+async def log_out(token: str) -> None:
+    await pool().execute("delete from tokens where hash = $1", _hash(token))
+
+
+async def find_token(token: str, kinds: list[str]):
+    return await pool().fetchrow(
+        "select user_id, expires_at from tokens where hash = $1 and kind = any($2::text[]) and expires_at > now()",
+        _hash(token), kinds)
 
 
 class DatabaseTokenVerifier:
     """The MCP SDK calls this on every request to /mcp. None means 401."""
 
     async def verify_token(self, token: str) -> AccessToken | None:
-        row = await pool().fetchrow(
-            "select user_id, expires_at from tokens where hash = $1 and kind = 'mcp' and expires_at > now()",
-            _hash(token),
-        )
+        row = await find_token(token, ["mcp"])
         if row is None:
             return None
         return AccessToken(

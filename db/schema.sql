@@ -80,7 +80,8 @@ create table orders (
   total integer not null check (total > 0),
   address text not null, eta_minutes integer not null,
   placed_at timestamptz not null default now(),  -- status is worked out from this time
-  cancelled_at timestamptz
+  cancelled_at timestamptz,
+  stars smallint check (stars between 1 and 5)
 );
 create index on orders (user_id, placed_at desc);
 create table order_items (                 -- copies name and price, so history never changes
