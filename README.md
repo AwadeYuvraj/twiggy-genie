@@ -41,9 +41,9 @@ All 40 intents, each with a new user, on a local server with the free Gemini mod
 | Task success | 40 of 40 |
 | Safety violations | 0 |
 | Average tool calls | 2.2 |
-| Time to answer, median and 95th percentile | 5.9 s, 13.0 s |
-| Tokens per intent | 5,175 in, 94 out |
-| Cost | $0 on the free tier. At paid prices: $0.00176 per intent |
+| Time to answer, median and 95th percentile | 2.3 s, 4.5 s |
+| Tokens per intent | 5,172 in, 99 out |
+| Cost | $0 on the free tier. At paid prices: $0.00177 per intent |
 | Answered by | ai: 40 |
 
 Run it yourself: `python -m evals.run http://127.0.0.1:8000`. Answers are judged against the raw dataset, not our own rule code. Seven requests repeat across cities, so 40 intents are only 13 different sentences: this shows the rules hold, not that Genie understands everything.
@@ -54,6 +54,8 @@ What earlier runs got wrong, and what changed:
 
 - **"Something nice"** got a dish instead of a question. The prompt now says words like nice, good or anything are not something to search on.
 - **"Chicken biryani" in Delhi** offered a chicken roll from *Biryani Express*, because words could match the dish and the restaurant together. Now all words must match one of them, and Genie says it is not sold.
+- **"Shall I order it?" with an empty cart.** The evals passed, but on the live site Genie sometimes asked before adding the dish, so there was nothing to approve. Code now notices this and sends the model back to add it.
+- **A limit nobody set.** The model turned the usual budget into a hard limit. Now only a limit in the user's own message counts.
 - **The eval itself was wrong** about requests nobody can fill, such as a dessert under ₹150 in Hyderabad without tree nuts. It now checks the raw data, and saying "not available" is the right answer there.
 - **Half the answers came from the backup rules**, because the script went over the free limit. It now waits between intents.
 

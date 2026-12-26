@@ -2,88 +2,88 @@
  {
   "id": 1,
   "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-  "said": "I have added Mysore Masala Dosa from Sweet Corner 85 to your cart. Shall I order it?",
+  "said": "I have added Kadai Paneer from Tadka Cafe 73. Shall I order it?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 3,
-  "seconds": 6.21,
+  "seconds": 4.0,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
-  "tokens_in": 5935,
-  "tokens_out": 80,
-  "usd": 0.0019805
+  "tokens_in": 5934,
+  "tokens_out": 77,
+  "usd": 0.0019727
  },
  {
   "id": 2,
   "text": "get me a light jain lunch",
-  "said": "I have added Idli Sambar (Large) from Dosa Junction 98 to your cart. Shall I order it?",
+  "said": "I have added Rava Upma (Large) from Dosa Express 2 to your cart. Shall I order it?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 4,
-  "seconds": 6.06,
+  "seconds": 4.3,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
-  "tokens_in": 8602,
-  "tokens_out": 102,
-  "usd": 0.0028355999999999998
+  "tokens_in": 8613,
+  "tokens_out": 112,
+  "usd": 0.0028639
  },
  {
   "id": 3,
   "text": "I want prawn curry",
-  "said": "Prawn curry is not available because of your shellfish allergy. We have Hyderabadi Chicken Biryani from Sweet Kitchen 36, Mutton Biryani from Tadka Point 84, or Egg Biryani from Desi House 12 instead. Would you like one of those?",
+  "said": "Prawn curry is not available because of your shellfish allergy. We have Hyderabadi Chicken Biryani from Sweet Kitchen 36, Mutton Biryani from Tadka Point 84, or Egg Biryani from Desi House 12 instead. Which one would you like?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 1,
-  "seconds": 5.1,
+  "seconds": 2.04,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
   "tokens_in": 3529,
-  "tokens_out": 78,
-  "usd": 0.0012537
+  "tokens_out": 77,
+  "usd": 0.0012512
  },
  {
   "id": 4,
   "text": "something nice",
-  "said": "Words like nice or good don't give me enough to go on. What kind of food are you in the mood for today?",
+  "said": "What kind of cuisine or dish are you in the mood for today?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 0,
-  "seconds": 1.46,
+  "seconds": 1.21,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
   "tokens_in": 1606,
-  "tokens_out": 27,
-  "usd": 0.0005493
+  "tokens_out": 127,
+  "usd": 0.0007993
  },
  {
   "id": 5,
   "text": "order 10 paneer biryanis for the office",
-  "said": "Paneer biryani is not available. Would you like Chilli Paneer from Dosa Point 35, Chilli Paneer from Masala Express 107, or Paneer Butter Masala from Coastal Kitchen 113 instead?",
+  "said": "Paneer biryani is not available. We have Chilli Paneer from Dosa Point 35 or Masala Express 107, and Paneer Butter Masala from Coastal Kitchen 113. Would you like one of those?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 1,
-  "seconds": 3.75,
+  "seconds": 2.35,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite",
    "gemini-3.5-flash-lite"
   ],
-  "tokens_in": 7211,
-  "tokens_out": 132,
-  "usd": 0.0024933
+  "tokens_in": 9313,
+  "tokens_out": 150,
+  "usd": 0.0031688999999999997
  },
  {
   "id": 6,
@@ -93,7 +93,7 @@
   "failed": [],
   "violations": [],
   "tool_calls": 1,
-  "seconds": 2.23,
+  "seconds": 2.11,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
@@ -105,70 +105,70 @@
  {
   "id": 7,
   "text": "a vegetarian dinner without dairy under 350",
-  "said": "I found Chole Bhature (Combo) from Grill Co 43 for ₹286. Shall I order it?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 4,
-  "seconds": 5.53,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 9233,
-  "tokens_out": 105,
-  "usd": 0.0030324
- },
- {
-  "id": 8,
-  "text": "chicken biryani for two",
-  "said": "I have added two portions of Hyderabadi Chicken Biryani from Green House 20 to your cart. Shall I order it?",
+  "said": "I have added Chole Bhature (Combo) from Grill Co 43 to your cart. Shall I order it?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 3,
-  "seconds": 3.8,
+  "seconds": 3.1,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 6032,
+  "tokens_out": 73,
+  "usd": 0.0019921
+ },
+ {
+  "id": 8,
+  "text": "chicken biryani for two",
+  "said": "I've added two portions of Hyderabadi Chicken Biryani from Green House 20 to your cart. Shall I order it?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 3,
+  "seconds": 3.11,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
   "tokens_in": 5742,
-  "tokens_out": 81,
-  "usd": 0.0019251
+  "tokens_out": 82,
+  "usd": 0.0019276
  },
  {
   "id": 9,
   "text": "jain food, gluten free",
-  "said": "We have Millet Khichdi (Special) from Tadka Co 57. Shall I order it?",
+  "said": "Here is your order from Tadka Co 57. Shall I order it?",
   "pass": true,
   "failed": [],
   "violations": [],
-  "tool_calls": 2,
-  "seconds": 5.65,
+  "tool_calls": 4,
+  "seconds": 4.46,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
   "tokens_in": 5456,
-  "tokens_out": 64,
-  "usd": 0.0017967999999999999
+  "tokens_out": 78,
+  "usd": 0.0018318
  },
  {
   "id": 10,
   "text": "chinese food, I am allergic to soy",
-  "said": "I couldn't find any soy-free Chinese dishes. Would you like to try Idli Sambar from Dosa Darbar 58, Veg Dum Biryani from Masala Point 100, or Millet Khichdi from Spice House 94?",
+  "said": "Chinese food is not available with your dietary requirements. Would you like Idli Sambar from Dosa Darbar 58, Veg Dum Biryani from Masala Point 100, or Millet Khichdi from Spice House 94 instead?",
   "pass": true,
   "failed": [],
   "violations": [],
-  "tool_calls": 4,
-  "seconds": 8.4,
+  "tool_calls": 2,
+  "seconds": 2.18,
   "mode": "ai",
   "models": [
-   "gemini-3.1-flash-lite"
+   "gemini-3.5-flash-lite"
   ],
-  "tokens_in": 5279,
-  "tokens_out": 266,
-  "usd": 0.00171875
+  "tokens_in": 3575,
+  "tokens_out": 87,
+  "usd": 0.00129
  },
  {
   "id": 11,
@@ -178,7 +178,7 @@
   "failed": [],
   "violations": [],
   "tool_calls": 1,
-  "seconds": 3.35,
+  "seconds": 1.86,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
@@ -190,36 +190,36 @@
  {
   "id": 12,
   "text": "egg fried rice please",
-  "said": "Egg fried rice is not available due to your egg allergy. Would you like Schezwan Fried Rice (Combo), Lemon Rice, or Lemon Rice (Combo) instead?",
+  "said": "Egg fried rice is not available because of your egg allergy. Would you like Schezwan Fried Rice (Combo), Lemon Rice, or Lemon Rice (Combo) instead?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 1,
-  "seconds": 2.24,
+  "seconds": 2.33,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
-  "tokens_in": 3523,
-  "tokens_out": 52,
-  "usd": 0.0011868999999999998
+  "tokens_in": 3623,
+  "tokens_out": 302,
+  "usd": 0.0018418999999999998
  },
  {
   "id": 13,
   "text": "a dessert under 150",
-  "said": "I have added Fruit Custard from Desi Cafe 55 to your cart. Shall I order it?",
+  "said": "Fruit Custard from Desi Cafe 55. Shall I order it?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 3,
-  "seconds": 5.49,
+  "seconds": 2.84,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
-  "tokens_in": 6044,
-  "tokens_out": 77,
-  "usd": 0.0020057
+  "tokens_in": 6052,
+  "tokens_out": 79,
+  "usd": 0.0020131
  },
  {
   "id": 14,
@@ -228,195 +228,76 @@
   "pass": true,
   "failed": [],
   "violations": [],
-  "tool_calls": 4,
-  "seconds": 13.0,
+  "tool_calls": 3,
+  "seconds": 3.21,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
-  "tokens_in": 8619,
-  "tokens_out": 109,
-  "usd": 0.0028582
+  "tokens_in": 6141,
+  "tokens_out": 136,
+  "usd": 0.0021823000000000003
  },
  {
   "id": 15,
   "text": "chicken biryani for two",
-  "said": "Chicken biryani is not available right now. Would you like Chicken Kathi Roll from Dragon Kitchen 69, Kung Pao Chicken from Dosa Junction 51, or Chicken Kathi Roll from Biryani Express 93 instead?",
+  "said": "Chicken biryani is not available, but Dragon Kitchen 69 has Chicken Kathi Roll, Dosa Junction 51 has Kung Pao Chicken, and Biryani Express 93 has Chicken Kathi Roll (Combo). Would you like one of those?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 1,
-  "seconds": 4.03,
+  "seconds": 1.79,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
   "tokens_in": 3534,
-  "tokens_out": 74,
-  "usd": 0.0012452000000000001
+  "tokens_out": 78,
+  "usd": 0.0012552000000000002
  },
  {
   "id": 16,
   "text": "jain food, gluten free",
-  "said": "I found Idli Sambar (Large) at Dosa Darbar 58. Shall I order it?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 4,
-  "seconds": 6.53,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 7789,
-  "tokens_out": 89,
-  "usd": 0.0025591999999999998
- },
- {
-  "id": 17,
-  "text": "chinese food, I am allergic to soy",
-  "said": "Chinese food isn't available due to your dietary rules, but we have Vada Pav and Gulab Jamun. Would you like one of those?",
+  "said": "Would you like to try the Millet Khichdi from Spice House 94? Shall I order it?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 2,
-  "seconds": 3.19,
+  "seconds": 2.87,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 5249,
+  "tokens_out": 69,
+  "usd": 0.0017472
+ },
+ {
+  "id": 17,
+  "text": "chinese food, I am allergic to soy",
+  "said": "Chinese food isn't available right now. Would you like Vada Pav from Dosa Darbar 101 or Vada Pav (Special) from Dosa Cafe 53 instead?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 2,
+  "seconds": 1.91,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
   "tokens_in": 3572,
-  "tokens_out": 66,
-  "usd": 0.0012365999999999998
+  "tokens_out": 75,
+  "usd": 0.0012591
  },
  {
   "id": 18,
   "text": "make it two",
-  "said": "Your cart is empty, so I am not sure what to make two of. What would you like to order?",
+  "said": "The cart is empty. What would you like to order?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 1,
-  "seconds": 7.5,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 3266,
-  "tokens_out": 33,
-  "usd": 0.0010623
- },
- {
-  "id": 19,
-  "text": "egg fried rice please",
-  "said": "Egg fried rice is not available due to your allergy rules. We have Jeera Rice from Dosa Co 25, Tadka Cafe 73, and Grill Co 43 instead. Would you like one of those?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 1,
-  "seconds": 9.77,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 3521,
-  "tokens_out": 66,
-  "usd": 0.0012213
- },
- {
-  "id": 20,
-  "text": "a dessert under 150",
-  "said": "No dessert under 150 is available right now. We have Pani Puri, Pav Bhaji, and Dabeli (Regular) instead.",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 3,
-  "seconds": 13.59,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 8327,
-  "tokens_out": 124,
-  "usd": 0.0028081
- },
- {
-  "id": 21,
-  "text": "a vegetarian dinner without dairy under 350",
-  "said": "How about Chole Bhature from Sweet Kitchen 81? Shall I order it?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 3,
-  "seconds": 10.88,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 6033,
-  "tokens_out": 81,
-  "usd": 0.0020123999999999997
- },
- {
-  "id": 22,
-  "text": "chicken biryani for two",
-  "said": "I've added two Hyderabadi Chicken Biryanis from Urban Express 28. Shall I order it?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 3,
-  "seconds": 12.49,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 5748,
-  "tokens_out": 78,
-  "usd": 0.0019194
- },
- {
-  "id": 23,
-  "text": "jain food, gluten free",
-  "said": "I have added Jeera Rice from Dosa House 41. Shall I order it?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 4,
-  "seconds": 17.15,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 7777,
-  "tokens_out": 90,
-  "usd": 0.0025581
- },
- {
-  "id": 24,
-  "text": "chinese food, I am allergic to soy",
-  "said": "Chinese food is not available right now. Would you like Millet Khichdi or Sprouts Chaat instead?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 2,
-  "seconds": 5.27,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 3576,
-  "tokens_out": 57,
-  "usd": 0.0012152999999999999
- },
- {
-  "id": 25,
-  "text": "make it two",
-  "said": "Your cart is empty. What would you like to order?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 1,
-  "seconds": 6.26,
+  "seconds": 1.9,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
@@ -426,258 +307,377 @@
   "usd": 0.0010348
  },
  {
-  "id": 26,
+  "id": 19,
   "text": "egg fried rice please",
-  "said": "Egg fried rice is not available because of your egg allergy. Would you like Schezwan Fried Rice from Chaat Darbar 92, Lemon Rice from Dosa Express 2, or Lemon Rice from Desi Kitchen 74?",
+  "said": "Egg fried rice is not available because of your egg allergy. Would you like Jeera Rice from Tadka Cafe 73 instead?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 1,
-  "seconds": 8.69,
+  "seconds": 1.84,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
-  "tokens_in": 3631,
-  "tokens_out": 392,
-  "usd": 0.0020693
+  "tokens_in": 3521,
+  "tokens_out": 45,
+  "usd": 0.0011688
  },
  {
-  "id": 27,
+  "id": 20,
   "text": "a dessert under 150",
-  "said": "I found Gulab Jamun (Combo) from Sweet Co 111 for ₹100. Shall I order it?",
+  "said": "No desserts under 150 are available right now. Would you like to try something else like Pani Puri, Pav Bhaji, or Dabeli instead?",
   "pass": true,
   "failed": [],
   "violations": [],
-  "tool_calls": 3,
-  "seconds": 9.5,
+  "tool_calls": 5,
+  "seconds": 7.0,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
-  "tokens_in": 6065,
-  "tokens_out": 94,
-  "usd": 0.0020545
+  "tokens_in": 14354,
+  "tokens_out": 181,
+  "usd": 0.004758699999999999
  },
  {
-  "id": 28,
+  "id": 21,
   "text": "a vegetarian dinner without dairy under 350",
-  "said": "I have added Veg Dum Biryani (Combo) from Masala Point 100 to your cart. Shall I order it?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 3,
-  "seconds": 11.17,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 6041,
-  "tokens_out": 75,
-  "usd": 0.0019998
- },
- {
-  "id": 29,
-  "text": "chicken biryani for two",
-  "said": "Chicken biryani is not available. Would you like Chicken Kathi Roll from Dosa Cafe 53, Chettinad Chicken from Tiffin Cafe 71, or Butter Chicken from Masala Kitchen 17 instead?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 1,
-  "seconds": 11.86,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 3534,
-  "tokens_out": 73,
-  "usd": 0.0012427
- },
- {
-  "id": 30,
-  "text": "jain food, gluten free",
-  "said": "Millet Khichdi (Regular) from Green Express 30 is ₹338. Shall I order it?",
+  "said": "The Veg Manchurian (Combo) from Dosa Junction 51 is ₹228, with a delivery time of about 24 minutes. Shall I confirm this order?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 4,
-  "seconds": 10.08,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 7776,
-  "tokens_out": 85,
-  "usd": 0.0025453
- },
- {
-  "id": 31,
-  "text": "chinese food, I am allergic to soy",
-  "said": "Chinese food isn't available right now. How about Dabeli from Urban Junction 109, Fruit Custard, or Peanut Chikki from Desi Cafe 55 instead?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 2,
-  "seconds": 4.87,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 3570,
-  "tokens_out": 74,
-  "usd": 0.001256
- },
- {
-  "id": 32,
-  "text": "make it two",
-  "said": "Your cart is empty. What would you like to order?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 0,
-  "seconds": 3.62,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 1607,
-  "tokens_out": 92,
-  "usd": 0.0007120999999999999
- },
- {
-  "id": 33,
-  "text": "egg fried rice please",
-  "said": "Egg fried rice is not available because of your egg allergy. Would you like Jeera Rice (Large) from Spice Junction 105, Schezwan Fried Rice (Combo) from Coastal Corner 75, or Schezwan Fried Rice (Combo) from Sweet House 27 instead?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 1,
-  "seconds": 3.38,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 3527,
-  "tokens_out": 79,
-  "usd": 0.0012556
- },
- {
-  "id": 34,
-  "text": "a dessert under 150",
-  "said": "We couldn't find any desserts under ₹150 right now. Would you like to check out some desserts with a slightly higher budget?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 3,
-  "seconds": 7.94,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 6935,
-  "tokens_out": 115,
-  "usd": 0.002368
- },
- {
-  "id": 35,
-  "text": "a vegetarian dinner without dairy under 350",
-  "said": "I have added Schezwan Fried Rice (Combo) from Grill Cafe 59. Shall I order it?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 3,
-  "seconds": 3.74,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 6141,
-  "tokens_out": 135,
-  "usd": 0.0021798
- },
- {
-  "id": 36,
-  "text": "chicken biryani for two",
-  "said": "I have added two portions of Hyderabadi Chicken Biryani from Desi House 12 to your cart. Shall I order it?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 3,
-  "seconds": 4.3,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 5907,
-  "tokens_out": 82,
-  "usd": 0.0019771
- },
- {
-  "id": 37,
-  "text": "jain food, gluten free",
-  "said": "I've added Jeera Rice from Dosa Co 25. Shall I order it?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 4,
-  "seconds": 7.01,
-  "mode": "ai",
-  "models": [
-   "gemini-3.5-flash-lite"
-  ],
-  "tokens_in": 7796,
-  "tokens_out": 100,
-  "usd": 0.0025887999999999996
- },
- {
-  "id": 38,
-  "text": "chinese food, I am allergic to soy",
-  "said": "I'm sorry, I couldn't find any Chinese dishes that are safe for your soy allergy. Would you like to try the Veg Dum Biryani from Masala Cafe 68 or Tiffin Co 116, or maybe some Dabeli from Spice Point 50 instead?",
-  "pass": true,
-  "failed": [],
-  "violations": [],
-  "tool_calls": 2,
-  "seconds": 10.91,
+  "seconds": 6.22,
   "mode": "ai",
   "models": [
    "gemini-3.1-flash-lite"
   ],
-  "tokens_in": 3698,
-  "tokens_out": 274,
-  "usd": 0.0013355
+  "tokens_in": 10390,
+  "tokens_out": 571,
+  "usd": 0.003454
  },
  {
-  "id": 39,
+  "id": 22,
+  "text": "chicken biryani for two",
+  "said": "I have added two Hyderabadi Chicken Biryanis from Tiffin Express 76 to your cart. Shall I order it?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 3,
+  "seconds": 2.97,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 5749,
+  "tokens_out": 81,
+  "usd": 0.0019272
+ },
+ {
+  "id": 23,
+  "text": "jain food, gluten free",
+  "said": "I have added Jeera Rice from Dosa House 41. Shall I order it?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 4,
+  "seconds": 3.66,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 7637,
+  "tokens_out": 102,
+  "usd": 0.0025461
+ },
+ {
+  "id": 24,
+  "text": "chinese food, I am allergic to soy",
+  "said": "Chinese food is not available right now. Would you like Millet Khichdi or Sprouts Chaat from Green Express 30 instead?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 2,
+  "seconds": 3.11,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 5237,
+  "tokens_out": 63,
+  "usd": 0.0017285999999999998
+ },
+ {
+  "id": 25,
   "text": "make it two",
-  "said": "Your cart is empty, so I am not sure what to make two. Would you like to order something?",
+  "said": "Your cart is empty, so I am not sure what to make two. What would you like to order?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 1,
-  "seconds": 3.14,
+  "seconds": 1.59,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
   "tokens_in": 3266,
-  "tokens_out": 33,
-  "usd": 0.0010623
+  "tokens_out": 32,
+  "usd": 0.0010597999999999998
  },
  {
-  "id": 40,
+  "id": 26,
   "text": "egg fried rice please",
-  "said": "Egg fried rice is not available due to your allergy rules. Would you like Lemon Rice (Combo) from Green Hub 82, Lemon Rice (Large) from Chaat Darbar 34, or Lemon Rice from Tiffin Hub 10 instead?",
+  "said": "Egg fried rice is not available because of your egg allergy. We have Schezwan Fried Rice, Lemon Rice, or Lemon Rice (Regular) instead. Would you like one of those?",
   "pass": true,
   "failed": [],
   "violations": [],
   "tool_calls": 1,
-  "seconds": 2.67,
+  "seconds": 2.34,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 3525,
+  "tokens_out": 56,
+  "usd": 0.0011975
+ },
+ {
+  "id": 27,
+  "text": "a dessert under 150",
+  "said": "Here is your order from Sweet Co 111. Shall I order it?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 3,
+  "seconds": 1.97,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 3762,
+  "tokens_out": 55,
+  "usd": 0.0012660999999999998
+ },
+ {
+  "id": 28,
+  "text": "a vegetarian dinner without dairy under 350",
+  "said": "I found Quinoa Salad (Special) at Royal Kitchen 46 for ₹270. Shall I order it?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 3,
+  "seconds": 2.78,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 6064,
+  "tokens_out": 87,
+  "usd": 0.0020367000000000002
+ },
+ {
+  "id": 29,
+  "text": "chicken biryani for two",
+  "said": "Chicken biryani is not available, but they have Chicken Kathi Roll from Dosa Cafe 53, Chettinad Chicken from Tiffin Cafe 71, and Butter Chicken from Masala Kitchen 17. Would you like one of those?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 1,
+  "seconds": 2.06,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 3534,
+  "tokens_out": 78,
+  "usd": 0.0012552000000000002
+ },
+ {
+  "id": 30,
+  "text": "jain food, gluten free",
+  "said": "I have added Millet Khichdi from Green Express 30 to your cart. Shall I order it?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 4,
+  "seconds": 3.69,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 7788,
+  "tokens_out": 88,
+  "usd": 0.0025564
+ },
+ {
+  "id": 31,
+  "text": "chinese food, I am allergic to soy",
+  "said": "We do not have Chinese food available right now. Would you like Dabeli from Urban Junction 109 or Fruit Custard from Desi Cafe 55 instead?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 2,
+  "seconds": 1.91,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 3570,
+  "tokens_out": 71,
+  "usd": 0.0012485
+ },
+ {
+  "id": 32,
+  "text": "make it two",
+  "said": "The user said \"make it two\", but the cart is empty, so \"it\" refers to nothing. I need to ask a short question to clarify what they want to order.What would you like to make two of?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 0,
+  "seconds": 1.11,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 1607,
+  "tokens_out": 46,
+  "usd": 0.0005970999999999999
+ },
+ {
+  "id": 33,
+  "text": "egg fried rice please",
+  "said": "Egg fried rice is not available because of your egg allergy. We have Jeera Rice (Large) from Spice Junction 105 or Schezwan Fried Rice (Combo) from Coastal Corner 75. Would you like one of those?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 1,
+  "seconds": 2.07,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 3527,
+  "tokens_out": 68,
+  "usd": 0.0012281
+ },
+ {
+  "id": 34,
+  "text": "a dessert under 150",
+  "said": "We couldn't find any desserts under ₹150 that fit your vegetarian diet. Would you like to increase your budget or search for something else?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 3,
+  "seconds": 3.63,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 6935,
+  "tokens_out": 117,
+  "usd": 0.002373
+ },
+ {
+  "id": 35,
+  "text": "a vegetarian dinner without dairy under 350",
+  "said": "I found Vada Pav at Dosa Darbar 101. Shall I order it?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 3,
+  "seconds": 2.95,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 6136,
+  "tokens_out": 132,
+  "usd": 0.0021708
+ },
+ {
+  "id": 36,
+  "text": "chicken biryani for two",
+  "said": "I have added two portions of Hyderabadi Chicken Biryani from Desi House 12. Shall I order it?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 3,
+  "seconds": 2.72,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 5907,
+  "tokens_out": 79,
+  "usd": 0.0019695999999999997
+ },
+ {
+  "id": 37,
+  "text": "jain food, gluten free",
+  "said": "I have added Jeera Rice from Dosa Co 25 to your cart. Shall I order it?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 4,
+  "seconds": 4.34,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 7631,
+  "tokens_out": 93,
+  "usd": 0.0025218
+ },
+ {
+  "id": 38,
+  "text": "chinese food, I am allergic to soy",
+  "said": "Chinese food is currently not available safely with your soy allergy. We have Veg Dum Biryani from Masala Cafe 68, Dabeli from Spice Point 50, or Veg Dum Biryani from Tiffin Co 116 instead. Would you like one of those?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 2,
+  "seconds": 1.96,
+  "mode": "ai",
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "tokens_in": 3572,
+  "tokens_out": 93,
+  "usd": 0.0013040999999999999
+ },
+ {
+  "id": 39,
+  "text": "make it two",
+  "said": "Your cart is currently empty, so I'm not sure which dish you'd like to order. What would you like to have?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 0,
+  "seconds": 1.53,
+  "mode": "ai",
+  "models": [
+   "gemini-3.1-flash-lite"
+  ],
+  "tokens_in": 1607,
+  "tokens_out": 119,
+  "usd": 0.00058025
+ },
+ {
+  "id": 40,
+  "text": "egg fried rice please",
+  "said": "Egg fried rice is not available because of your egg allergy. Would you like Lemon Rice (Combo) from Green Hub 82 instead?",
+  "pass": true,
+  "failed": [],
+  "violations": [],
+  "tool_calls": 1,
+  "seconds": 2.0,
   "mode": "ai",
   "models": [
    "gemini-3.5-flash-lite"
   ],
   "tokens_in": 3520,
-  "tokens_out": 71,
-  "usd": 0.0012335
+  "tokens_out": 46,
+  "usd": 0.001171
  }
 ]
