@@ -29,6 +29,17 @@ export interface Order {
   eta_minutes: number; placed_at: string; age_seconds: number; can_cancel: boolean; stars: number | null
 }
 
+export interface GenieDish { dish_id: string; name: string; restaurant: string; price: number; veg_type: Dish['veg_type']; eta_minutes: number }
+export interface Step {
+  tool: string; args: Record<string, unknown>; ok: boolean
+  result: { matches?: number; narrowing?: { rule: string; left: number; safety: boolean }[] } & Record<string, unknown>
+}
+export interface GenieReply {
+  text: string; steps: Step[]; options: GenieDish[]; pending: string | null; placed: { order_id: string } | null
+  mode: 'ai' | 'rules' | 'code'; model: string | null
+}
+export type GenieEvent = ({ type: 'step' } & Step) | { type: 'delta'; text: string } | ({ type: 'reply' } & GenieReply) | { type: 'error'; message: string }
+
 export class ApiError extends Error {
   code: string
   details: Record<string, unknown>
@@ -57,4 +68,21 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
   // FastAPI sends a string for our own errors and a list for invalid form values
   const detail = Array.isArray(data.detail) ? data.detail[0]?.msg?.replace(/^Value error, /, '') : data.detail
   throw new ApiError(String(reply.status), detail || 'Something went wrong. Please try again.')
+}
+
+/** Send Genie a message and hand over each event of the answer as it arrives. */
+export async function chat(text: string, onEvent: (event: GenieEvent) => void): Promise<void> {
+  const reply = await fetch('/api/v1/genie', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+  }).catch(() => { throw new ApiError('OFFLINE', 'Could not reach Twiggy. Check your connection and try again.') })
+  if (!reply.ok || !reply.body) throw new ApiError(String(reply.status), 'Something went wrong. Please try again.')
+  const reader = reply.body.pipeThrough(new TextDecoderStream()).getReader()
+  let waiting = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return
+    const events = (waiting + value).split('\n\n')
+    waiting = events.pop()!
+    for (const event of events) onEvent(JSON.parse(event.slice(6)) as GenieEvent)
+  }
 }

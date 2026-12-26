@@ -10,11 +10,12 @@ type Quick = (typeof QUICK)[number][0]
 const SORTS = { best: 'Best for you', rating: 'Rating', time: 'Fastest', price: 'Lowest price' }
 interface Place { r: Restaurant; all: Dish[]; safe: Dish[]; show: Dish[] }
 
-export function Home({ search, onSearch }: { search: string; onSearch: (text: string) => void }) {
+export function Home({ search, onSearch, onAsk }: { search: string; onSearch: (text: string) => void; onAsk: (text: string) => void }) {
   const { me, catalog, latest, orderAgain, go } = useApp()
   const [category, setCategory] = useState<string | null>(null)
   const [quick, setQuick] = useState<Quick[]>([])
   const [sort, setSort] = useState<keyof typeof SORTS>('best')
+  const [wish, setWish] = useState('')
   const list = useRef<HTMLElement>(null)
 
   const places = useMemo<Place[]>(() => catalog.restaurants.map(r => {
@@ -47,7 +48,11 @@ export function Home({ search, onSearch }: { search: string; onSearch: (text: st
   return (
     <div className="shop">
       {!text && <section className="ask">
-        <div><h1>{greeting()}, {me.name.split(' ')[0]}.</h1><p>Every dish below is checked against your rules before you can order it.</p></div>
+        <div><h1>{greeting()}, {me.name.split(' ')[0]}.</h1><p>Tell Genie what you feel like. It checks every dish against your rules.</p>
+          <form onSubmit={e => { e.preventDefault(); onAsk(wish) }}>
+            <input value={wish} maxLength={500} required aria-label="Ask Genie" placeholder="Something spicy under 300 in 30 minutes" onChange={e => setWish(e.target.value)} />
+            <button className="btn go">Ask Genie</button>
+          </form></div>
         <div className="askart"><Art dish="Veg Thali" /><Art dish="Veg Hakka Noodles" /></div>
       </section>}
       {!text && latest && <section><h2>Order again</h2><div className="again">

@@ -79,8 +79,12 @@ def _restaurants(rows, profile) -> list[Restaurant]:
 # ---------------------------------------------------------------- search and menu
 
 def _matches_text(row, text: str) -> bool:
-    haystack = f"{row['name']} {row['restaurant']} {row['cuisine']}".lower()
-    return all(word in haystack for word in text.lower().split())
+    """Every word must be in one place. Mixed matching would call a chicken roll from Biryani Express a chicken biryani."""
+    text, restaurant = text.lower().strip(), row["restaurant"].lower()
+    if text in row["cuisine"].lower() or all(word in restaurant for word in text.split()):
+        return True
+    words = text.replace(restaurant, " ").replace(" from ", " ").split()  # "masala dosa from Sweet Corner 85"
+    return all(word.removesuffix("s") in row["name"].lower() for word in words)
 
 
 async def get_catalog(user_id: UUID) -> Catalog:
@@ -141,10 +145,17 @@ async def search(
     if not found:
         emptied = next(step.rule for step in steps if step.left == 0)
         message = f"Nothing matches. The rule that ruled out the last dishes: {emptied}."
-        # Look again with a looser wish: one word of it, then none. Safety rules and limits stay.
-        for text in [*(query or "").split(), None]:
+        # Look again with a looser wish: one word of it, last word first because it names the dish ("paneer biryani"),
+        # then none. Safety rules and limits stay.
+        number = (query or "").split()[-1:]  # restaurant names end in a unique number
+        near = next((row for row in rows if number and number[0].isdigit() and row["restaurant"].endswith(" " + number[0])), None)
+        if near:
+            message += f" No restaurant is called {query!r}. Did they mean {near['restaurant']} ({near['restaurant_id']})?"
+        for text in [*(word for word in reversed((query or "").split()) if len(word) > 2), None]:
             left, steps = safe, []
-            soft_rules(text, None)
+            if text:  # the dish itself: "Biryani Express" selling sweets is no answer to a biryani
+                left = [row for row in safe if text.lower().removesuffix("s") in row["name"].lower()]
+            soft_rules(None, None)
             if left:
                 alternatives = [_dish(row, profile) for row in _best(left, 3)]
                 message += " The closest safe dishes are in alternatives."

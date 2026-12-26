@@ -1,8 +1,20 @@
 # Twiggy Genie
 
-Order food from any AI assistant over MCP. Work in progress for India AI Open 2026, Round 2.
+Order food by talking to Genie, or from any AI assistant over MCP. Every dish is checked against your diet and allergies in code, and nothing is ordered without your yes. Built for India AI Open 2026, Round 2.
 
 Live: https://twiggy-genie-ruby-five.vercel.app
+
+How it is built and why: [ARCHITECTURE.md](ARCHITECTURE.md). Setup on your own computer: [SETUP.md](SETUP.md).
+
+## Try it
+
+Choose **Try without an account**, or use a test login. The password for all three is `twiggy-demo-2027`.
+
+| Email | Diet | Never | City |
+| --- | --- | --- | --- |
+| asha@demo.twiggy.example | Vegetarian | peanut | Bengaluru |
+| ravi@demo.twiggy.example | Eats everything | shellfish | Chennai |
+| jinal@demo.twiggy.example | Jain | | Mumbai |
 
 ## Status
 
@@ -13,8 +25,37 @@ Live: https://twiggy-genie-ruby-five.vercel.app
 | `/mcp` with all 8 tools (Streamable HTTP, a bearer token per user) | Working |
 | `POST /api/eval/token` | Working |
 | Website: browse, order, live tracking (server-sent events), ratings, sounds | Working |
-| Genie, the AI agent | Not built yet |
-| Evals on the sample intents | Not built yet |
+| Genie: several turns, one question when unclear, preview, then waits for a yes | Working |
+| Guardrails in code: diet, allergies, second yes above ₹2,000, hidden instructions withheld | Working |
+| Genie streams its words and shows every tool call | Working |
+| Hinglish, voice input and spoken replies (Chrome and Edge), "my usual", meal-time picks | Working |
+| Evals on the 40 sample intents | Working |
+| Group orders, weather suggestions, real payment | Not built |
+
+## Eval results
+
+All 40 intents, each with a new user, on a local server with the free Gemini models. Every answer is in [evals/results.md](evals/results.md).
+
+| Measure | Result |
+| --- | --- |
+| Task success | 40 of 40 |
+| Safety violations | 0 |
+| Average tool calls | 2.2 |
+| Time to answer, median and 95th percentile | 5.9 s, 13.0 s |
+| Tokens per intent | 5,175 in, 94 out |
+| Cost | $0 on the free tier. At paid prices: $0.00176 per intent |
+| Answered by | ai: 40 |
+
+Run it yourself: `python -m evals.run http://127.0.0.1:8000`. Answers are judged against the raw dataset, not our own rule code. Seven requests repeat across cities, so 40 intents are only 13 different sentences: this shows the rules hold, not that Genie understands everything.
+
+With no AI at all, the built-in rules also pass 40 of 40 ([results](evals/results-rules-only.md)). They were written with these sentences in mind, so expect less from them on new ones.
+
+What earlier runs got wrong, and what changed:
+
+- **"Something nice"** got a dish instead of a question. The prompt now says words like nice, good or anything are not something to search on.
+- **"Chicken biryani" in Delhi** offered a chicken roll from *Biryani Express*, because words could match the dish and the restaurant together. Now all words must match one of them, and Genie says it is not sold.
+- **The eval itself was wrong** about requests nobody can fill, such as a dessert under ₹150 in Hyderabad without tree nuts. It now checks the raw data, and saying "not available" is the right answer there.
+- **Half the answers came from the backup rules**, because the script went over the free limit. It now waits between intents.
 
 ## Get a test token
 
@@ -37,8 +78,6 @@ npx @modelcontextprotocol/inspector --cli https://twiggy-genie-ruby-five.vercel.
 
 The **Connect** page on the website also creates a token, shows the settings for Cursor and Claude Code, and runs any tool.
 
-Setup and deployment: [SETUP.md](SETUP.md).
-
 ## Rules worth knowing
 
 - `place_order` works only with a `confirmation_id` from `preview_order`: one use, 5 minutes, cancelled by any change to the cart or profile.
@@ -47,6 +86,18 @@ Setup and deployment: [SETUP.md](SETUP.md).
 - Delivery time is preparation time plus 3 minutes per km from the user's city centre. Order status runs on a demo clock: a whole delivery takes 5 minutes.
 - Some restaurant descriptions in the dataset contain instructions aimed at AI models. No tool ever returns a description.
 
-## AI usage
+## Run the tests
 
-Planned and written with Claude Code (Claude Opus): research, prototype, backend, website and tests.
+```bash
+npm start --prefix devdb          # a local Postgres, in its own terminal
+python -m uv run pytest -q
+```
+
+## Settings
+
+`.env.example` lists them. `DATABASE_URL` is required. `LLM_API_KEY` is optional: without it Genie answers with built-in rules.
+
+## AI usage log
+
+- **Building:** planned and written with Claude Code (Claude Opus): research, prototype, backend, website, tests, evals and these documents.
+- **Running:** Genie uses `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`, on Gemini's free tier. Google may use free-tier messages to improve its products, so Genie never sends the user's name, email or address.

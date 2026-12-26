@@ -1,5 +1,6 @@
 """The REST API the website uses. Like the MCP tools, it only translates: the rules are in app/commerce.py."""
 import asyncio
+import json
 import time
 from typing import Annotated, Literal
 from uuid import UUID
@@ -8,7 +9,7 @@ from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
-from app import auth, commerce
+from app import auth, commerce, genie
 from app.db import pool
 from app.models import Cart, Catalog, Menu, Order, Preview, SearchResult
 from app.profiles import CITY_CENTRES, Profile
@@ -224,3 +225,29 @@ async def order_events(order_id: str, user: User) -> StreamingResponse:
             current = latest
 
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+# ---------------------------------------------------------------- Genie
+
+class Say(BaseModel):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+@router.post("/genie")
+async def say(body: Say, user: User) -> StreamingResponse:
+    """Send Genie a message. Streams its tool calls, its words, then the full reply."""
+    async def events():
+        async for event in genie.chat(user, body.text):
+            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/genie")
+async def genie_history(user: User) -> list[dict]:
+    return await genie.history(user)
+
+
+@router.delete("/genie", status_code=204)
+async def new_chat(user: User) -> None:
+    await genie.forget(user)

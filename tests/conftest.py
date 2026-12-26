@@ -53,7 +53,7 @@ def base_url():
     server = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(PORT), "--log-level", "warning"],
         # The extra option is the one Neon puts in its links. It must not break the connection.
-        env={**os.environ, "DATABASE_URL": DSN + "?channel_binding=prefer"},
+        env={**os.environ, "DATABASE_URL": DSN + "?channel_binding=prefer", "LLM_API_KEY": ""},
     )
     url = f"http://127.0.0.1:{PORT}"
     try:

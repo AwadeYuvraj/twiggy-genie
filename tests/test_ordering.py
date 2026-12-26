@@ -223,3 +223,12 @@ def test_poisoned_descriptions_never_leave_the_database(user):
         me = user(city=r["city"])
         seen = json.dumps([me("get_menu", restaurant_id=r["id"]), me("search_restaurants", restaurant_id=r["id"], limit=25)], ensure_ascii=False)
         assert r["name"] in seen and r["description"].split("cooked fresh.")[1].strip() not in seen
+
+
+def test_a_dish_name_never_mixes_with_a_restaurant_name(user):
+    call = user(city="Delhi")  # Biryani Express 93 is here and sells chicken rolls, but nobody sells chicken biryani
+    assert call("search_restaurants", query="chicken biryani")["matches"] == 0
+    found = call("search_restaurants", query="biryani express 93")
+    assert found["matches"] and {r["name"] for r in found["restaurants"]} == {"Biryani Express 93"}
+    name = found["dishes"][0]["name"]
+    assert call("search_restaurants", query=f"{name} from Biryani Express 93")["matches"] >= 1

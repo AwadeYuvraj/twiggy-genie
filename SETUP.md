@@ -7,7 +7,7 @@ Already on this computer: Python 3.12, Node 26, npm, Git, VS Code. Docker and a 
 - [ ] **GitHub**: create an empty public repo named `twiggy-genie`.
 - [ ] **Neon** (neon.tech): create a Postgres project in Singapore. Copy the pooled connection string.
 - [ ] **Vercel** (vercel.com): sign up with GitHub.
-- [ ] **Google AI Studio** (aistudio.google.com): create an API key. Not needed until the agent step.
+- [ ] **Google AI Studio** (aistudio.google.com): create a free API key for Genie. Do not set up billing.
 
 ## 2. Work on this computer
 
@@ -37,7 +37,7 @@ npm run build --prefix web
 
 ## 3. Go live
 
-1. Copy `.env.example` to `.env` and paste the Neon **pooled** connection string as `DATABASE_URL`. Never commit `.env`.
+1. Copy `.env.example` to `.env` and paste the Neon **pooled** connection string as `DATABASE_URL` and the Gemini key as `LLM_API_KEY`. Never commit `.env`.
 2. Create the tables in Neon, then load the restaurants and dishes. Both are safe to run again:
 
 ```powershell
@@ -48,12 +48,18 @@ python -m uv run python -m scripts.setup_db
 python -m uv run python -m scripts.seed
 ```
 
-3. Push this folder to the public GitHub repo.
-4. In Vercel, choose **Add New > Project**, import the repo, add the environment variable `DATABASE_URL` with the same string, and deploy.
-5. Run the same tests against the live address:
+3. Create the public test logins:
+
+```powershell
+python -m uv run python -m scripts.demo_users
+```
+
+4. Push this folder to the public GitHub repo.
+5. In Vercel, choose **Add New > Project**, import the repo, add the environment variables `DATABASE_URL` and `LLM_API_KEY` with the same values, and deploy.
+6. Run the same tests against the live address:
 
 ```powershell
 $env:LIVE_URL = "https://YOUR-APP.vercel.app"; python -m uv run pytest -q
 ```
 
-6. Connect MCP Inspector to `https://YOUR-APP.vercel.app/mcp` with a test token (see README.md). Step 1 is finished when this works.
+7. Connect MCP Inspector to `https://YOUR-APP.vercel.app/mcp` with a test token (see README.md).

@@ -6,6 +6,7 @@ import { ArtDefs } from './art'
 import { Auth } from './Auth'
 import { Checkout } from './Checkout'
 import { DIETS, STATUS_TEXT, nice, rupees } from './food'
+import { Genie } from './Genie'
 import { Home } from './Home'
 import { Orders, Placed, Track } from './Orders'
 import { Modal, items } from './parts'
@@ -13,7 +14,7 @@ import { Shop } from './Shop'
 import { play } from './sound'
 
 interface Data { me: Me; catalog: Catalog; cart: Cart }
-const NAV = [['/', 'Food'], ['/orders', 'Orders'], ['/connect', 'Connect'], ['/rules', 'My rules']]
+const NAV = [['/', 'Food'], ['/genie', 'Genie'], ['/orders', 'Orders'], ['/connect', 'Connect'], ['/rules', 'My rules']]
 const isLive = (order: Order | null) => !!order && !['DELIVERED', 'CANCELLED'].includes(order.status)
 const readPath = () => location.hash.slice(1) || '/'
 const go = (path: string) => { location.hash = path }
@@ -23,6 +24,7 @@ export default function App() {
   const [latest, setLatest] = useState<Order | null>(null)
   const [path, setPath] = useState(readPath)
   const [search, setSearch] = useState('')
+  const [ask, setAsk] = useState('') // typed on the home page, sent by the Genie page
   const [message, setMessage] = useState('')
   const [placed, setPlaced] = useState<Order | null>(null)
   const [swap, setSwap] = useState<string | null>(null) // dish waiting for "start a new cart?"
@@ -85,7 +87,7 @@ export default function App() {
   }, [])
   const signedIn = data && data !== 'signed-out' ? data : null
   const state = useMemo<AppState | null>(() => signedIn && {
-    ...signedIn, latest, setLatest, go, toast: setMessage, setItem,
+    ...signedIn, latest, setLatest, go, toast: setMessage, setItem, refresh: load,
     orderAgain: async order => {
       try {
         let cart = signedIn.cart
@@ -118,6 +120,7 @@ export default function App() {
       go('/')
     },
   }, [signedIn, latest, setItem, load])
+  const asked = useCallback(() => setAsk(''), [])
   const showTracking = useCallback(() => {
     setPlaced(null)
     if (last.current) go(`/track/${last.current.order_id}`)
@@ -125,12 +128,12 @@ export default function App() {
 
   if (failed && !state) return <div className="load"><p>{failed}</p><button className="btn go" onClick={load}>Try again</button></div>
   if (!data) return <p className="load">Loading Twiggy Genie</p>
-  if (!state) return <><ArtDefs /><Auth onDone={load} /></>
+  if (!state) return <><ArtDefs /><Auth onDone={async () => { await load(); scrollTo(0, 0) }} /></>
 
   const { me, cart, catalog } = state
   const count = cart.items.reduce((n, line) => n + line.quantity, 0)
   const [, page, id] = path.split('/')
-  const section = page === 'track' ? '/orders' : ['orders', 'connect', 'rules'].includes(page) ? '/' + page : '/'
+  const section = page === 'track' ? '/orders' : ['genie', 'orders', 'connect', 'rules'].includes(page) ? '/' + page : '/'
   const swapDish = swap && catalog.dishes.find(d => d.dish_id === swap)
 
   return (
@@ -147,12 +150,13 @@ export default function App() {
         </header>
         <main>
           {page === 'shop' ? <Shop key={id} id={id} /> : page === 'cart' ? <Checkout /> : page === 'track' ? <Track key={id} id={id} />
-            : page === 'orders' ? <Orders /> : page === 'connect' ? <Connect /> : page === 'rules' ? <MyRules /> : <Home search={search} onSearch={setSearch} />}
+            : page === 'orders' ? <Orders /> : page === 'connect' ? <Connect /> : page === 'rules' ? <MyRules />
+            : page === 'genie' ? <Genie ask={ask} onAsked={asked} /> : <Home search={search} onSearch={setSearch} onAsk={text => { setAsk(text); go('/genie') }} />}
         </main>
-        <div id="float">
+        {page !== 'genie' && <div id="float">
           {isLive(latest) && page !== 'track' && <button onClick={() => go(`/track/${latest!.order_id}`)}><span><b>{STATUS_TEXT[latest!.status]}</b> {latest!.restaurant}</span><b>Track</b></button>}
           {count > 0 && !['cart', 'track'].includes(page) && <button className="g" onClick={() => go('/cart')}><span><b>{items(count)}</b> from {cart.restaurant}</span><b>View cart, {rupees(cart.total)}</b></button>}
-        </div>
+        </div>}
       </div>
       {swapDish && <Modal onClose={() => setSwap(null)}>
         <h2>Start a new cart?</h2><p>Your cart has dishes from {cart.restaurant}. A cart holds one restaurant.</p>

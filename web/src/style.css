@@ -59,3 +59,6 @@ button:disabled{opacity:.55;cursor:default}.load{padding:80px 24px;text-align:ce
 @media(max-width:1020px){.n-connect{display:block}}
 /* On a phone the bill comes before the suggestions */
 @media(max-width:860px){.check>div:first-child{display:contents}.check>.docket{order:1}.check section:has(.items2){order:2}}
+/* Genie */
+.sub{font-size:23px;margin-bottom:10px}.wait:after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}.card:disabled,.hard button:disabled{opacity:.6}
+@media(max-width:860px){.top nav{grid-template-columns:repeat(5,1fr)}.top nav button{padding:8px 2px}.bar2{display:flex;justify-content:space-between;padding:0 4px}.log{padding-bottom:290px}.end{scroll-margin-bottom:235px}}

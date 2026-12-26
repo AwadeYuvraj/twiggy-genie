@@ -16,6 +16,8 @@ export interface AppState {
   setLatest: (order: Order) => void
   saveMe: (me: Me) => Promise<void>
   logOut: () => Promise<void>
+  /** Load everything again, after Genie may have changed the cart or the rules. */
+  refresh: () => Promise<void>
 }
 export const AppContext = createContext<AppState | null>(null)
 export const useApp = () => use(AppContext)!
