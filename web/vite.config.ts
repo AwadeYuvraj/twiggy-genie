@@ -3,6 +3,6 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
-  build: { outDir: '../public', emptyOutDir: true }, // FastAPI and Vercel serve ../public
+  build: { outDir: '../app/website', emptyOutDir: true }, // app/main.py serves it
   server: { proxy: { '/api': 'http://127.0.0.1:8000', '/mcp': 'http://127.0.0.1:8000' } },
 })

@@ -29,7 +29,7 @@ In a second terminal, run the tests:
 python -m uv run pytest -q
 ```
 
-After changing anything in `web/`, rebuild the site into `public/` (first time only, run `npm install --prefix web` before it):
+After changing anything in `web/`, rebuild the site into `app/website/` (first time only, run `npm install --prefix web` before it):
 
 ```powershell
 npm run build --prefix web

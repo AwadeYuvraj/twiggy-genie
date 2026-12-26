@@ -15,7 +15,8 @@ from app.db import close_pool, open_pool, pool
 from app.mcp_server import mcp_app
 from app.profiles import Profile
 
-PUBLIC = Path(__file__).parent.parent / "public"  # the built website, made by `npm run build` in web/
+# The built website, made by `npm run build` in web/. Not named "public": Vercel keeps that folder from the Python app.
+WEBSITE = Path(__file__).parent / "website"
 
 
 @asynccontextmanager
@@ -51,13 +52,13 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-if (PUBLIC / "assets").is_dir():
-    app.mount("/assets", StaticFiles(directory=PUBLIC / "assets"))
+if (WEBSITE / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=WEBSITE / "assets"))
 
 
 @app.get("/", include_in_schema=False)
 async def website() -> FileResponse:
-    return FileResponse(PUBLIC / "index.html", headers={"Cache-Control": "no-cache"})
+    return FileResponse(WEBSITE / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 app.mount("/", mcp_app)  # serves /mcp. Keep last: it catches every path not matched above

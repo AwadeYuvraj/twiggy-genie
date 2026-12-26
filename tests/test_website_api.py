@@ -1,4 +1,5 @@
 """Login and the REST API the website uses."""
+import re
 import secrets
 import ssl
 
@@ -79,3 +80,11 @@ def test_assistant_token_from_the_website_works_and_replaces_the_old_one(base_ur
     status = [httpx.post(base_url + "/mcp", json=ask, verify=TLS, headers={
         "Authorization": f"Bearer {t}", "Accept": "application/json, text/event-stream"}).status_code for t in (old, new)]
     assert status == [401, 200]
+
+
+def test_home_page_and_its_files_load(base_url):
+    web = httpx.Client(base_url=base_url, verify=TLS, timeout=30)
+    page = web.get("/")
+    assert page.status_code == 200 and "<title>Twiggy Genie</title>" in page.text
+    files = re.findall(r'(?:src|href)="(/assets/[^"]+)"', page.text)
+    assert len(files) >= 2 and all(web.get(f).status_code == 200 for f in files)
