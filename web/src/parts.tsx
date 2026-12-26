@@ -1,8 +1,9 @@
 // Small pieces used on several screens.
+import { Clock, Flame, Minus, Plus, Star } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Dish, Me, Rules } from './api'
 import { useApp } from './app-context'
-import { Art } from './art'
+import { Photo } from './photo'
 import { DIETS, baseName, nice, plural, rupees, sizeName } from './food'
 
 export function VegMark({ type }: { type: Dish['veg_type'] }) {
@@ -28,10 +29,20 @@ export function Stepper({ dish }: { dish: { dish_id: string; name: string } }) {
   if (!count) return <button className="add" disabled={busy} aria-label={`Add ${dish.name}`} onClick={() => change(1)}>ADD</button>
   return (
     <span className="add on">
-      <button disabled={busy} aria-label={`One less ${dish.name}`} onClick={() => change(count - 1)}>−</button>
+      <button disabled={busy} aria-label={`One less ${dish.name}`} onClick={() => change(count - 1)}><Minus aria-hidden="true" /></button>
       <b>{count}</b>
-      <button disabled={busy} aria-label={`One more ${dish.name}`} onClick={() => change(count + 1)}>+</button>
+      <button disabled={busy} aria-label={`One more ${dish.name}`} onClick={() => change(count + 1)}><Plus aria-hidden="true" /></button>
     </span>
+  )
+}
+
+function Facts({ dish }: { dish: Dish }) {
+  return (
+    <small className="facts">
+      <span className="rate"><Star aria-hidden="true" /> {dish.rating}</span>
+      <span><Flame aria-hidden="true" /> Spice {dish.spice_level}/5</span>
+      <span><Clock aria-hidden="true" /> {dish.prep_minutes} min</span>
+    </small>
   )
 }
 
@@ -47,13 +58,13 @@ export function DishRow({ sizes, isOpen, showRestaurant }: { sizes: Dish[]; isOp
         <VegMark type={dish.veg_type} />
         <h3>{name}</h3>
         <p className="p">{sizes.length > 1 && 'From '}{rupees(dish.price)}</p>
-        <small>★ {dish.rating}, spice {dish.spice_level} of 5, ready in {dish.prep_minutes} min</small>
+        <Facts dish={dish} />
         {showRestaurant && <button className="lnk" onClick={() => go(`/shop/${dish.restaurant_id}`)}>{dish.restaurant}</button>}
         {dish.blocked ? <small className="nofit">{dish.blocked}</small>
           : dish.allergens.length > 0 && <small>Contains {dish.allergens.map(nice).join(', ')}</small>}
       </div>
       <div className="pic">
-        <Art dish={name} />
+        <Photo dish={name} />
         {!dish.blocked && isOpen && (sizes.length > 1
           ? <><button className={`add ${added ? 'on1' : ''}`} onClick={() => setChoosing(true)}>{added ? `${added} added` : 'ADD'}</button><small>{sizes.length} options</small></>
           : <Stepper dish={dish} />)}
@@ -64,7 +75,7 @@ export function DishRow({ sizes, isOpen, showRestaurant }: { sizes: Dish[]; isOp
           <div className="opts2">
             {sizes.map(size => (
               <div key={size.dish_id}>
-                <span><b>{sizeName(size.name)}</b><small>{rupees(size.price)}, ★ {size.rating}, spice {size.spice_level}, {size.prep_minutes} min</small></span>
+                <span><b>{sizeName(size.name)}</b><small>{rupees(size.price)}</small><Facts dish={size} /></span>
                 <Stepper dish={size} />
               </div>
             ))}

@@ -1,4 +1,5 @@
 """Entry point. Vercel finds `app` in this file."""
+import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -52,8 +53,20 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+mimetypes.add_type("image/webp", ".webp")  # Python 3.12 does not know it
+
+
+class Assets(StaticFiles):
+    """Lets browsers keep photos and scripts for a week, and Vercel's network until the next deployment."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "public, max-age=604800, s-maxage=31536000"
+        return response
+
+
 if (WEBSITE / "assets").is_dir():
-    app.mount("/assets", StaticFiles(directory=WEBSITE / "assets"))
+    app.mount("/assets", Assets(directory=WEBSITE / "assets"))
 
 
 @app.get("/", include_in_schema=False)

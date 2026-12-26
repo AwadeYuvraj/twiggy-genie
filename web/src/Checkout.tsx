@@ -1,15 +1,15 @@
+import { Clock, MapPin, ShoppingBag } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, api, type Order, type Preview } from './api'
 import { useApp } from './app-context'
-import { Art } from './art'
+import { Photo } from './photo'
 import { baseName, best, ruleText, rupees } from './food'
 import { DishRow, Stepper, VegMark } from './parts'
 import { play } from './sound'
 
 export function Checkout() {
   const { me, catalog, cart, go } = useApp()
-  if (!cart.items.length) return <div className="shop"><div className="panel"><h2>Your cart is empty</h2><button className="btn go" onClick={() => go('/')}>Find food</button></div></div>
-
+  if (!cart.items.length) return <div className="shop"><div className="panel empty"><ShoppingBag aria-hidden="true" /><h2>Your cart is empty</h2><p>Pick a dish, or tell Genie what you feel like.</p><button className="btn go" onClick={() => go('/')}>Find food</button></div></div>
 
   const inCart = new Set(cart.items.map(line => baseName(line.name)))
   const isOpen = catalog.restaurants.find(r => r.restaurant_id === cart.restaurant_id)?.is_open ?? false
@@ -20,7 +20,7 @@ export function Checkout() {
       <div>
         <button className="lnk" onClick={() => go(`/shop/${cart.restaurant_id}`)}>Add more from {cart.restaurant}</button>
         <h1>Check your order</h1>
-        <section className="panel"><h2>Deliver to</h2><p>{me.address}, {me.city}</p><button className="lnk" onClick={() => go('/rules')}>Change address or rules</button></section>
+        <section className="panel"><h2><MapPin aria-hidden="true" />Deliver to</h2><p>{me.address}, {me.city}</p><button className="lnk" onClick={() => go('/rules')}>Change address or rules</button></section>
         {ideas.length > 0 && <section><h2>Goes well with it</h2><div className="items2">{ideas.map(d => <DishRow key={d.dish_id} sizes={[d]} isOpen />)}</div></section>}
       </div>
       <Docket />
@@ -82,7 +82,7 @@ export function Docket() {
       <ul className="items">
         {cart.items.map(line => (
           <li key={line.dish_id}>
-            <Art dish={baseName(line.name)} />
+            <Photo dish={baseName(line.name)} />
             <span className="name"><VegMark type={line.veg_type} /><b>{line.name}</b></span><b>{rupees(line.line_total)}</b>
             <span className="qty"><Stepper dish={line} /><span>{rupees(line.price)} each</span></span>
             {line.problem && <span className="bad">{line.problem}</span>}
@@ -102,7 +102,7 @@ export function Docket() {
       </button>
       {preview && <>
         <div className="life"><i style={{ width: `${secondsLeft / 3}%` }} /></div>
-        <p className="note">{secondsLeft ? `This approval lasts ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}. Any change cancels it.` : 'This approval expired.'}</p>
+        <p className="note"><Clock aria-hidden="true" /> {secondsLeft ? `This approval lasts ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}. Any change cancels it.` : 'This approval expired.'}</p>
       </>}
     </div>
   )

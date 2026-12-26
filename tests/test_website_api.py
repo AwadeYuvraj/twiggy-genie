@@ -1,7 +1,9 @@
 """Login and the REST API the website uses."""
+import json
 import re
 import secrets
 import ssl
+from pathlib import Path
 
 import httpx
 
@@ -88,3 +90,14 @@ def test_home_page_and_its_files_load(base_url):
     assert page.status_code == 200 and "<title>Twiggy Genie</title>" in page.text
     files = re.findall(r'(?:src|href)="(/assets/[^"]+)"', page.text)
     assert len(files) >= 2 and all(web.get(f).status_code == 200 for f in files)
+    assert web.get("/assets/food/veg-thali.webp").headers["content-type"] == "image/webp"
+
+
+def test_every_dish_has_a_photo_with_a_credit():
+    food = Path("app/website/assets/food")
+    names = {re.sub(r" \(.*", "", d["name"]) for d in json.loads(Path("data/dishes.json").read_text("utf8"))}
+    credits = (food / "credits.html").read_text("utf8")
+    for name in names:
+        file = name.lower().replace(" ", "-")
+        assert (food / f"{file}.webp").exists() and (food / f"{file}-small.webp").exists(), name
+        assert f"<td>{name}</td>" in credits

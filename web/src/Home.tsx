@@ -1,11 +1,13 @@
+import { ArrowRight, Clock, Flame, IndianRupee, Leaf, MapPin, Sparkles, Star, Timer, Users, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { Dish, Restaurant } from './api'
 import { useApp } from './app-context'
-import { Art } from './art'
-import { CATEGORIES, TINT, baseName, best, greeting, groupSizes, rupees } from './food'
+import { Photo } from './photo'
+import { CATEGORIES, baseName, best, greeting, groupSizes, rupees } from './food'
 import { DishRow } from './parts'
 
-const QUICK = [['veg', 'Pure veg'], ['top', 'Rated 4.2+'], ['fast', 'Under 30 min'], ['cheap', 'Dishes under ₹200']] as const
+const QUICK = [['veg', 'Pure veg', Leaf], ['top', 'Rated 4.2+', Star], ['fast', 'Under 30 min', Timer], ['cheap', 'Dishes under ₹200', IndianRupee]] as const
+const ASKS = [['Something spicy under ₹300 in 30 minutes', 'Spicy, under ₹300', Flame], ['10 veg thalis for the office', 'Office lunch for 10', Users]] as const
 type Quick = (typeof QUICK)[number][0]
 const SORTS = { best: 'Best for you', rating: 'Rating', time: 'Fastest', price: 'Lowest price' }
 interface Place { r: Restaurant; all: Dish[]; safe: Dish[]; show: Dish[] }
@@ -43,6 +45,15 @@ export function Home({ search, onSearch, onAsk }: { search: string; onSearch: (t
   const dishes = text ? groupSizes(catalog.dishes.filter(d => open.has(d.restaurant_id) && d.name.toLowerCase().includes(text)))
     .sort((a, b) => Number(!!a[0].blocked) - Number(!!b[0].blocked) || b[0].rating - a[0].rating).slice(0, 6) : []
   const categories = CATEGORIES.filter(c => places.some(p => p.r.is_open && p.safe.some(d => c[1].test(d.name))))
+  const names = new Set(places.flatMap(p => p.r.is_open ? p.safe : []).map(d => baseName(d.name)))
+  // Neighbouring cards should not all show the same dish, so each takes its best one that is not on show yet
+  const used = new Set<string>()
+  const covers = shown.map(p => {
+    const dishes = p.show.length ? p.show : best(p.safe.length ? p.safe : p.all)
+    const name = baseName((dishes.find(d => !used.has(baseName(d.name))) ?? dishes[0]).name)
+    used.add(name)
+    return name
+  })
   const filtered = category || text || quick.length
 
   return (
@@ -51,22 +62,24 @@ export function Home({ search, onSearch, onAsk }: { search: string; onSearch: (t
         <div><h1>{greeting()}, {me.name.split(' ')[0]}.</h1><p>Tell Genie what you feel like. It checks every dish against your rules.</p>
           <form onSubmit={e => { e.preventDefault(); onAsk(wish) }}>
             <input value={wish} maxLength={500} required aria-label="Ask Genie" placeholder="Something spicy under 300 in 30 minutes" onChange={e => setWish(e.target.value)} />
-            <button className="btn go">Ask Genie</button>
-          </form></div>
-        <div className="askart"><Art dish="Veg Thali" /><Art dish="Veg Hakka Noodles" /></div>
+            <button className="btn go"><Sparkles aria-hidden="true" />Ask Genie</button>
+          </form>
+          <div className="tries">{ASKS.map(([ask, label, Icon]) => <button key={label} onClick={() => onAsk(ask)}><Icon aria-hidden="true" />{label}</button>)}</div>
+        </div>
+        <div className="askart"><Photo dish="Veg Thali" large /><Photo dish="Masala Dosa" /></div>
       </section>}
       {!text && latest && <section><h2>Order again</h2><div className="again">
         <button onClick={() => orderAgain(latest)}>
-          <Art dish={baseName(latest.items[0].name)} />
-          <span><strong>{latest.restaurant}</strong><small>{latest.items.map(i => `${i.quantity} × ${i.name}`).join(', ')}</small></span>
+          <Photo dish={baseName(latest.items[0].name)} />
+          <span><strong>{latest.restaurant}</strong><small>{latest.items.map(i => `${i.quantity} × ${i.name}`).join(', ')}</small></span><ArrowRight aria-hidden="true" />
         </button>
       </div></section>}
       {!text && <section><h2>What do you feel like?</h2><div className="cats">
-        {categories.map(([name, , drawing]) => (
+        {categories.map(([name, covers, usual]) => (
           <button key={name} aria-pressed={category === name} onClick={() => {
             setCategory(category === name ? null : name)
             list.current?.scrollIntoView({ behavior: 'smooth' })
-          }}><Art dish={drawing} /><span>{name}</span></button>
+          }}><Photo dish={names.has(usual) ? usual : [...names].find(n => covers.test(n))!} /><span>{name}</span></button>
         ))}
       </div></section>}
       <section id="list" ref={list}>
@@ -76,30 +89,30 @@ export function Home({ search, onSearch, onAsk }: { search: string; onSearch: (t
           <label>Sort<select value={sort} onChange={e => setSort(e.target.value as keyof typeof SORTS)}>
             {Object.entries(SORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select></label>
-          {QUICK.map(([key, label]) => (
-            <button key={key} aria-pressed={quick.includes(key)} onClick={() => setQuick(quick.includes(key) ? quick.filter(q => q !== key) : [...quick, key])}>{label}</button>
+          {QUICK.map(([key, label, Icon]) => (
+            <button key={key} aria-pressed={quick.includes(key)} onClick={() => setQuick(quick.includes(key) ? quick.filter(q => q !== key) : [...quick, key])}><Icon aria-hidden="true" />{label}</button>
           ))}
-          {filtered ? <button className="clr" onClick={() => { setCategory(null); setQuick([]); onSearch('') }}>Clear all</button> : null}
+          {filtered ? <button className="clr" onClick={() => { setCategory(null); setQuick([]); onSearch('') }}><X aria-hidden="true" />Clear all</button> : null}
         </div>
-        {shown.length ? <div className="grid">{shown.map(p => <Card key={p.r.restaurant_id} place={p} from={lowest(p)} onOpen={() => go(`/shop/${p.r.restaurant_id}`)} />)}</div>
+        {shown.length ? <div className="grid">{shown.map((p, i) => <Card key={p.r.restaurant_id} place={p} cover={covers[i]} from={lowest(p)} onOpen={() => go(`/shop/${p.r.restaurant_id}`)} />)}</div>
           : <div className="panel">{dishes.length ? 'No restaurant has that name.' : 'No restaurant matches all of that. Clear a filter to see more.'}</div>}
       </section>
+      <footer className="foot"><span>A demo. No real food is delivered and no money is taken.</span><a href="/assets/food/credits.html">Photo credits</a></footer>
     </div>
   )
 }
 
-function Card({ place: { r, all, safe, show }, from, onOpen }: { place: Place; from: number; onOpen: () => void }) {
-  const drawn = show.length ? show : best(safe.length ? safe : all)
+function Card({ place: { r, all, safe, show }, cover, from, onOpen }: { place: Place; cover: string; from: number; onOpen: () => void }) {
   const times = all.map(d => d.eta_minutes)
   return (
     <button className={`rc ${r.is_open ? '' : 'shutd'}`} onClick={onOpen}>
-      <span className="ban" style={{ background: TINT[r.cuisine] }}>
-        {drawn.slice(0, 3).map(d => <Art key={d.dish_id} dish={baseName(d.name)} />)}
-        {!r.is_open && <b>Closed now</b>}
+      <span className="ban">
+        <Photo dish={cover} large />
+        <b>{!r.is_open ? 'Closed now' : show.length ? `${baseName(show[0].name)} from ${rupees(Math.min(...show.map(d => d.price)))}` : `From ${rupees(from)}`}</b>
       </span>
-      <span className="rn"><strong>{r.name}</strong><span className="rate">★ {r.rating}</span></span>
-      <small>{r.cuisine}, {Math.min(...times)}–{Math.max(...times)} min, {r.distance_km} km</small>
-      <small>{show.length ? `${baseName(show[0].name)} from ${rupees(Math.min(...show.map(d => d.price)))}` : `From ${rupees(from)}`}</small>
+      <span className="rn"><strong>{r.name}</strong><span className="rate"><Star aria-hidden="true" /> {r.rating}</span></span>
+      <small>{r.cuisine}</small>
+      <small className="facts"><span><Clock aria-hidden="true" /> {Math.min(...times)}–{Math.max(...times)} min</span><span><MapPin aria-hidden="true" /> {r.distance_km} km</span></small>
       <small className={safe.length ? 'fit' : 'nofit'}>{safe.length ? `${safe.length} of ${all.length} dishes fit you` : 'Nothing here fits your rules'}</small>
     </button>
   )

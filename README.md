@@ -99,6 +99,10 @@ python -m uv run pytest -q
 
 `.env.example` lists them. `DATABASE_URL` is required. `LLM_API_KEY` is optional: without it Genie answers with built-in rules.
 
+## Photos
+
+The dataset has no pictures. The dish photos come from Wikimedia Commons under free licences, cropped and made smaller. Each photographer and licence is on the [photo credits page](https://twiggy-genie-ruby-five.vercel.app/assets/food/credits.html), linked from the website. They show the kind of dish, not a restaurant's exact plate.
+
 ## AI usage log
 
 - **Building:** planned and written with Claude Code (Claude Opus): research, prototype, backend, website, tests, evals and these documents.

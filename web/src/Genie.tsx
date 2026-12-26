@@ -1,8 +1,9 @@
 // The chat with Genie. The server decides everything; this shows its steps, words and choices as they arrive.
+import { ArrowRight, Check, Lock, MessageSquarePlus, Mic, ReceiptIndianRupee, SendHorizontal, ShieldX, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, chat, type GenieDish, type GenieReply, type Order, type Step } from './api'
 import { useApp } from './app-context'
-import { Art } from './art'
+import { Photo } from './photo'
 import { Docket } from './Checkout'
 import { baseName, best, greeting, rupees } from './food'
 import { VegMark } from './parts'
@@ -109,7 +110,7 @@ export function Genie({ ask, onAsked }: { ask: string; onAsked: () => void }) {
   const picks = [...best(safe.filter(d => pattern.test(d.name))), ...best(safe)].filter((d, i, all) => all.findIndex(x => x.name === d.name) === i).slice(0, 3)
   const card = (d: GenieDish) => (
     <button key={d.dish_id} className="card" disabled={busy} onClick={() => send(`${d.name} from ${d.restaurant} (${d.dish_id})`)}>
-      <Art dish={baseName(d.name)} />
+      <Photo dish={baseName(d.name)} />
       <strong className="name"><VegMark type={d.veg_type} /><span>{d.name}</span></strong>
       <small>{d.restaurant}, {d.eta_minutes} min</small><span className="p">{rupees(d.price)}</span>
     </button>
@@ -122,12 +123,12 @@ export function Genie({ ask, onAsked }: { ask: string; onAsked: () => void }) {
           {log?.length === 0 && <>
             <div className="hello"><h1>{greeting()}. What are we eating?</h1><p>Type it the way you would say it, in English or Hinglish.</p></div>
             {picks.length > 0 && <section><h2 className="sub">{title}</h2><div className="trio">{picks.map(card)}</div></section>}
-            <section className="hard"><h2>Try the difficult ones</h2>{TRY.map(([q, why]) => <button key={q} disabled={busy} onClick={() => send(q)}><b>{q}</b><span>{why}</span></button>)}</section>
+            <section className="hard"><h2>Try the difficult ones</h2>{TRY.map(([q, why]) => <button key={q} disabled={busy} onClick={() => send(q)}><b>{q}</b><span>{why}<ArrowRight aria-hidden="true" /></span></button>)}</section>
           </>}
           {log?.map((m, i) => m.role === 'user' ? <div key={i} className="mine">{m.text.replace(/ \(D\d{4}\)$/, '')}</div> : (
-            <div key={i} className="bot">
+            <div key={i} className="bot"><span className="who"><Sparkles aria-hidden="true" />Genie</span>
               {m.steps.length > 0 && <ol className="steps" aria-label="What Genie did">{m.steps.map((s, n) => (
-                <li key={n} className={s.ok ? '' : 'bad'}><details><summary><b>{s.ok ? STEP[s.tool] ?? s.tool : 'Refused'}</b> {s.tool}</summary>
+                <li key={n} className={s.ok ? '' : 'bad'}><details><summary>{s.ok ? <Check aria-hidden="true" /> : <ShieldX aria-hidden="true" />}<b>{s.ok ? STEP[s.tool] ?? s.tool : 'Refused'}</b> {s.tool}</summary>
                   <pre>{JSON.stringify(s.args, null, 1)}{'\n→ '}{JSON.stringify(s.result, null, 1).slice(0, 2500)}</pre></details></li>))}</ol>}
               <Narrowing steps={m.steps} />
               {m.busy && !m.text && <p className="say wait">{m.steps.length ? 'Checking your rules' : 'Thinking'}</p>}
@@ -148,17 +149,17 @@ export function Genie({ ask, onAsked }: { ask: string; onAsked: () => void }) {
           {cart.items.length > 0 && <button className="btn peek" onClick={() => go('/cart')}><span>View cart</span><span>{rupees(cart.total)}</span></button>}
           <form onSubmit={(e: FormEvent) => { e.preventDefault(); void send(text) }}>
             <input value={text} maxLength={500} autoComplete="off" aria-label="Your request" placeholder="Something spicy under 300..." onChange={e => setText(e.target.value)} />
-            <button type="button" className="btn mic" aria-pressed={!!listening} onClick={listen}>{listening ? 'Listening' : 'Speak'}</button>
-            <button className="btn go" disabled={busy || !ready}>Send</button>
+            <button type="button" className="btn mic" aria-pressed={!!listening} onClick={listen}><Mic aria-hidden="true" />{listening ? 'Listening' : 'Speak'}</button>
+            <button className="btn go" disabled={busy || !ready}><SendHorizontal aria-hidden="true" />Send</button>
           </form>
           <div className="bar2">
-            <button type="button" className="lnk" disabled={busy} onClick={fresh}>New chat</button>
+            <button type="button" className="lnk" disabled={busy} onClick={fresh}><MessageSquarePlus aria-hidden="true" />New chat</button>
             <label><input type="checkbox" checked={aloud} onChange={e => setAloud(e.target.checked)} /> Read replies aloud</label>
           </div>
         </div>
       </section>
       <aside aria-label="Your order">
-        {cart.items.length ? <Docket /> : <div className="docket"><h2>Your order</h2><p>What you choose lands here, with every check printed on it. Nothing is ordered until you approve it.</p></div>}
+        {cart.items.length ? <Docket /> : <div className="docket empty"><ReceiptIndianRupee aria-hidden="true" /><h2>Your order</h2><p>What you choose lands here, with every check printed on it. Nothing is ordered until you approve it.</p></div>}
       </aside>
     </div>
   )
@@ -175,7 +176,7 @@ function Narrowing({ steps }: { steps: Step[] }) {
       <h2>{result!.matches ? `${result!.matches} ${result!.matches === 1 ? 'dish fits' : 'dishes fit'} everything` : 'Nothing passes every rule'}</h2>
       {rows.map(r => (
         <div key={r.rule} className={`row ${r.left ? '' : 'zero'}`}>
-          <span>{r.rule}</span><span className="bar"><i style={{ width: `${r.left / most * 100}%` }} /></span><b>{r.left}</b><small>{r.safety ? 'Locked' : ''}</small>
+          <span>{r.rule}</span><span className="bar"><i style={{ width: `${r.left / most * 100}%` }} /></span><b>{r.left}</b><small>{r.safety && <><Lock aria-hidden="true" />Locked</>}</small>
         </div>
       ))}
     </section>

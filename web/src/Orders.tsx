@@ -1,7 +1,8 @@
+import { Bike, ChefHat, ClipboardCheck, ClipboardList, House, Store } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, api, type Order } from './api'
 import { useApp } from './app-context'
-import { Art } from './art'
+import { Photo } from './photo'
 import { STAGES, STATUS_TEXT, baseName, plural, rupees } from './food'
 import { isMuted, play, setMuted } from './sound'
 
@@ -16,8 +17,9 @@ export function Placed({ order, onDone }: { order: Order; onDone: () => void }) 
   return (
     <div className="yay" role="dialog" aria-label="Order placed">
       <div className="dome">
-        <div className="under"><Art dish={baseName(order.items[0].name)} /></div>
+        <div className="under"><Photo dish={baseName(order.items[0].name)} /></div>
         <svg className="lid" viewBox="0 0 200 130" aria-hidden="true">
+          <linearGradient id="st" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fbfdfc" /><stop offset=".45" stopColor="#c3cdc9" /><stop offset=".6" stopColor="#eef3f1" /><stop offset="1" stopColor="#9eaba6" /></linearGradient>
           <path d="M12 116C12 54 50 22 100 22s88 32 88 94Z" fill="url(#st)" />
           <path d="M34 104c2-36 22-58 48-64" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" opacity=".8" />
           <rect x="4" y="112" width="192" height="11" rx="5.5" fill="#9eaba6" /><circle cx="100" cy="13" r="10" fill="url(#st)" />
@@ -32,6 +34,7 @@ export function Placed({ order, onDone }: { order: Order; onDone: () => void }) 
   )
 }
 
+const STAGE_ICONS = [ClipboardCheck, Store, ChefHat, Bike, House]
 const ROAD = 'M52 212C52 150 120 168 132 118S232 122 244 176 340 206 356 132 420 66 468 66'
 const RIDE_STARTS = 180, RIDE_ENDS = 300 // seconds after ordering, the same clock as app/rules.py
 
@@ -61,7 +64,10 @@ export function Track({ id }: { id: string }) {
         <Arrival order={order} />
         <p className="lead">{cancelled ? 'You will not be charged.' : `${order.restaurant} to ${order.address}`}</p>
         {!cancelled && <ol className="prog" aria-label="Progress">
-          {STAGES.map((s, i) => <li key={s} className={i <= stage ? 'on' : ''} aria-current={i === stage ? 'step' : undefined}>{STATUS_TEXT[s]}</li>)}
+          {STAGES.map((s, i) => {
+            const Icon = STAGE_ICONS[i]
+            return <li key={s} className={i <= stage ? 'on' : ''} aria-current={i === stage ? 'step' : undefined}><Icon aria-hidden="true" />{STATUS_TEXT[s]}</li>
+          })}
         </ol>}
         {!cancelled && !done && <p className="note">Demo clock: a whole delivery takes 5 minutes, so you can see every step.</p>}
         {done && <div className="panel"><h2>{order.stars ? 'Thanks for rating' : 'How was it?'}</h2>
@@ -69,7 +75,7 @@ export function Track({ id }: { id: string }) {
             {[1, 2, 3, 4, 5].map(n => <button key={n} aria-label={plural(n, 'star')} className={n <= (order.stars ?? 0) ? 'on' : ''} onClick={() => { play('add'); void act('rating', { stars: n }) }}>★</button>)}
           </div></div>}
         <div className="panel"><h2>Your order</h2>
-          <ul className="items">{order.items.map(i => <li key={i.dish_id}><Art dish={baseName(i.name)} /><span>{i.quantity} × {i.name}</span><b>{rupees(i.price * i.quantity)}</b></li>)}</ul>
+          <ul className="items">{order.items.map(i => <li key={i.dish_id}><Photo dish={baseName(i.name)} /><span>{i.quantity} × {i.name}</span><b>{rupees(i.price * i.quantity)}</b></li>)}</ul>
           <div className="tot disp"><span>Total</span><span>{rupees(order.total)}</span></div>
         </div>
         <div className="ends">
@@ -137,18 +143,19 @@ export function Orders() {
     <div className="page"><div>
       <div><h1>My orders</h1><p className="lead">Every repeat is checked again against today's rules.</p></div>
       {error && <p className="err">{error}</p>}
-      {!orders && !error && <p className="load">Loading your orders</p>}
+      {!orders && !error && <div role="status" aria-label="Loading your orders"><div className="bone" /><div className="bone line" /></div>}
       {orders?.map(o => (
-        <section className="panel" key={o.order_id}>
-          <h2>{o.restaurant}</h2><p>{o.items.map(i => `${i.quantity} × ${i.name}`).join(', ')}</p>
+        <section className="panel past" key={o.order_id}>
+          <Photo dish={baseName(o.items[0].name)} />
+          <div><h2>{o.restaurant}</h2><p>{o.items.map(i => `${i.quantity} × ${i.name}`).join(', ')}</p>
           <p className="ends" style={{ marginTop: 10 }}>
-            <b>{rupees(o.total)}</b><span>{STATUS_TEXT[o.status]}</span><span className="note">{new Date(o.placed_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+            <b>{rupees(o.total)}</b><span className={`state ${o.status.toLowerCase()}`}>{STATUS_TEXT[o.status]}</span><span className="note">{new Date(o.placed_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>
             <button className="btn sm" onClick={() => go(`/track/${o.order_id}`)}>{['DELIVERED', 'CANCELLED'].includes(o.status) ? 'Details' : 'Track'}</button>
             <button className="btn sm" onClick={() => orderAgain(o)}>Order again</button>
-          </p>
+          </p></div>
         </section>
       ))}
-      {orders?.length === 0 && <section className="panel"><h2>No orders yet</h2><p>Place one and it will show up here with its status.</p><p style={{ marginTop: 12 }}><button className="btn go" onClick={() => go('/')}>Find food</button></p></section>}
+      {orders?.length === 0 && <section className="panel empty"><ClipboardList aria-hidden="true" /><h2>No orders yet</h2><p>Place one and it will show up here with its status.</p><p style={{ marginTop: 12 }}><button className="btn go" onClick={() => go('/')}>Find food</button></p></section>}
     </div></div>
   )
 }

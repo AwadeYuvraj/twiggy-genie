@@ -1,7 +1,8 @@
+import { ArrowLeft, Clock, MapPin, ShieldCheck, Star } from 'lucide-react'
 import { useState } from 'react'
 import { useApp } from './app-context'
-import { Art } from './art'
-import { MENU_SECTIONS, TINT, baseName, best, groupSizes } from './food'
+import { Photo } from './photo'
+import { MENU_SECTIONS, baseName, best, groupSizes } from './food'
 import { DishRow } from './parts'
 
 export function Shop({ id }: { id: string }) {
@@ -22,17 +23,21 @@ export function Shop({ id }: { id: string }) {
 
   return (
     <div className="shop narrow">
-      <button className="lnk" onClick={() => go('/')}>Back to restaurants</button>
-      <header className="rh" style={{ background: TINT[r.cuisine] }}>
+      <button className="lnk" onClick={() => go('/')}><ArrowLeft aria-hidden="true" />Back to restaurants</button>
+      <header className="rh">
+        <Photo dish={baseName(best(safe.length ? safe : all)[0].name)} large />
         <div>
           <h1>{r.name}</h1>
-          <p>{r.cuisine}, {Math.min(...times)}–{Math.max(...times)} min, {r.distance_km} km away</p>
-          <p><span className="rate">★ {r.rating}</span> {r.is_open ? 'Open now' : <b>Closed now. You can look, but not order.</b>}</p>
+          <p>{r.cuisine}. {r.is_open ? 'Open now' : <b>Closed now. You can look, but not order.</b>}</p>
+          <p className="facts">
+            <span className="rate"><Star aria-hidden="true" /> {r.rating}</span>
+            <span><Clock aria-hidden="true" /> {Math.min(...times)}–{Math.max(...times)} min</span>
+            <span><MapPin aria-hidden="true" /> {r.distance_km} km</span>
+          </p>
         </div>
-        <div className="askart">{best(all).slice(0, 2).map(d => <Art key={d.dish_id} dish={baseName(d.name)} />)}</div>
       </header>
       <div className="flt">
-        <button aria-pressed={mine} onClick={() => setMine(!mine)}>Only what I can eat</button>
+        <button aria-pressed={mine} onClick={() => setMine(!mine)}><ShieldCheck aria-hidden="true" />Only what I can eat</button>
         <span className="note">{safe.length} of {all.length} dishes fit</span>
       </div>
       {sections.length ? sections.map(s => (

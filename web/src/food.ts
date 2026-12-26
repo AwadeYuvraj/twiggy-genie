@@ -1,4 +1,4 @@
-// How food is grouped, named and coloured on screen. No rules here: the server decides what a person may order.
+// How food is grouped, and named on screen. No rules here: the server decides what a person may order.
 import type { Diet, Dish, Rules, Status } from './api'
 
 export const DIETS: Record<Diet, string> = { veg: 'Vegetarian', jain: 'Jain', eggetarian: 'Eggetarian', nonveg: 'Eats everything' }
@@ -7,11 +7,7 @@ export const STATUS_TEXT: Record<Status, string> = {
   PLACED: 'Order placed', ACCEPTED: 'Restaurant accepted', PREPARING: 'Being cooked',
   OUT_FOR_DELIVERY: 'Out for delivery', DELIVERED: 'Delivered', CANCELLED: 'Cancelled',
 }
-export const TINT: Record<string, string> = {
-  'South Indian': '#1f6b45', Chinese: '#8f2a1c', Biryani: '#8f5f0b', 'Street Food': '#a8481c',
-  Healthy: '#4b7327', 'North Indian': '#7a3b1e', Seafood: '#1f6a80', Desserts: '#a8466b',
-}
-/** [label, dishes it covers, dish to draw] */
+/** [label, dishes it covers, dish to show] */
 export const CATEGORIES: [string, RegExp, string][] = [
   ['Dosa', /dosa/i, 'Masala Dosa'], ['Biryani', /biryani/i, 'Hyderabadi Chicken Biryani'], ['Paneer', /paneer/i, 'Kadai Paneer'],
   ['Chicken', /chicken/i, 'Butter Chicken'], ['Noodles', /noodle|manchurian/i, 'Veg Hakka Noodles'], ['Chaat', /puri|bhel|chaat/i, 'Pani Puri'],

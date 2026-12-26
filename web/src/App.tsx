@@ -1,8 +1,8 @@
+import { Bot, ClipboardList, LogOut, MapPin, Plug, Search, ShieldCheck, ShoppingBag, UtensilsCrossed } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, api, type Cart, type Catalog, type Me, type Order } from './api'
 import { Connect, MyRules } from './Account'
 import { AppContext, type AppState } from './app-context'
-import { ArtDefs } from './art'
 import { Auth } from './Auth'
 import { Checkout } from './Checkout'
 import { DIETS, STATUS_TEXT, nice, rupees } from './food'
@@ -14,7 +14,7 @@ import { Shop } from './Shop'
 import { play } from './sound'
 
 interface Data { me: Me; catalog: Catalog; cart: Cart }
-const NAV = [['/', 'Food'], ['/genie', 'Genie'], ['/orders', 'Orders'], ['/connect', 'Connect'], ['/rules', 'My rules']]
+const NAV = [['/', 'Food', UtensilsCrossed], ['/genie', 'Genie', Bot], ['/orders', 'Orders', ClipboardList], ['/connect', 'Connect', Plug], ['/rules', 'My rules', ShieldCheck]] as const
 const isLive = (order: Order | null) => !!order && !['DELIVERED', 'CANCELLED'].includes(order.status)
 const readPath = () => location.hash.slice(1) || '/'
 const go = (path: string) => { location.hash = path }
@@ -29,6 +29,7 @@ export default function App() {
   const [placed, setPlaced] = useState<Order | null>(null)
   const [swap, setSwap] = useState<string | null>(null) // dish waiting for "start a new cart?"
   const [failed, setFailed] = useState('')
+  const [leaving, setLeaving] = useState(false) // a guest is asked first, because logging out ends the demo
 
   const load = useCallback(async () => {
     setFailed('')
@@ -113,8 +114,11 @@ export default function App() {
       await api('PUT', '/me', { name, address, diet, allergens, city, budget })
       await load()
     },
-    logOut: async () => {
-      await api('POST', '/auth/logout')
+    logOut: async (sure = false) => {
+      if (!signedIn.me.email && !sure) return setLeaving(true)
+      setLeaving(false)
+      try { await api('POST', '/auth/logout') } catch (e) { return setMessage((e as ApiError).message) }
+      setSearch('')
       setLatest(null)
       setData('signed-out')
       go('/')
@@ -127,8 +131,8 @@ export default function App() {
   }, [])
 
   if (failed && !state) return <div className="load"><p>{failed}</p><button className="btn go" onClick={load}>Try again</button></div>
-  if (!data) return <p className="load">Loading Twiggy Genie</p>
-  if (!state) return <><ArtDefs /><Auth onDone={async () => { await load(); scrollTo(0, 0) }} /></>
+  if (!data) return <Loading />
+  if (!state) return <Auth onDone={async () => { await load(); scrollTo(0, 0) }} />
 
   const { me, cart, catalog } = state
   const count = cart.items.reduce((n, line) => n + line.quantity, 0)
@@ -138,15 +142,15 @@ export default function App() {
 
   return (
     <AppContext value={state}>
-      <ArtDefs />
       <div className="app">
         <header className="top">
           <button className="mark" aria-label="Twiggy Genie home" onClick={() => { setSearch(''); go('/') }}>twiggy <b>genie</b></button>
-          <button className="loc" onClick={() => go('/rules')}><strong>{me.city}</strong>{DIETS[me.diet]}{me.allergens.length > 0 && <>, <em>never {me.allergens.map(nice).join(', ')}</em></>}</button>
-          <input className="find" type="search" aria-label="Search dishes and restaurants" placeholder="Search dosa, biryani, a restaurant"
-            value={search} onChange={e => { setSearch(e.target.value); if (section !== '/' || page) go('/') }} />
-          <nav aria-label="Main">{NAV.map(([to, label]) => <button key={to} className={`n-${label.toLowerCase().replace(' ', '-')}`} aria-current={section === to ? 'page' : undefined} onClick={() => go(to)}>{label}</button>)}</nav>
-          <button className="btn go cartb" onClick={() => go('/cart')}>{count ? `Cart, ${count}` : 'Cart'}</button>
+          <button className="loc" onClick={() => go('/rules')}><strong><MapPin aria-hidden="true" />{me.city}</strong>{DIETS[me.diet]}{me.allergens.length > 0 && <>, <em>never {me.allergens.map(nice).join(', ')}</em></>}</button>
+          <span className="seek"><Search aria-hidden="true" /><input className="find" type="search" aria-label="Search dishes and restaurants" placeholder="Search dosa, biryani, a restaurant"
+            value={search} onChange={e => { setSearch(e.target.value); if (section !== '/' || page) go('/') }} /></span>
+          <nav aria-label="Main">{NAV.map(([to, label, Icon]) => <button key={to} className={`n-${label.toLowerCase().replace(' ', '-')}`} aria-current={section === to ? 'page' : undefined} onClick={() => go(to)}><Icon aria-hidden="true" />{label}</button>)}</nav>
+          <button className="btn go cartb" onClick={() => go('/cart')}><ShoppingBag aria-hidden="true" />Cart{count > 0 && <b key={count}>{count}</b>}</button>
+          <button className="btn out" title={me.email ? `Signed in as ${me.email}` : 'You are using the demo'} onClick={() => state.logOut()}><LogOut aria-hidden="true" /><span>Log out</span></button>
         </header>
         <main>
           {page === 'shop' ? <Shop key={id} id={id} /> : page === 'cart' ? <Checkout /> : page === 'track' ? <Track key={id} id={id} />
@@ -163,8 +167,23 @@ export default function App() {
         <button className="btn go wide" onClick={() => { void setItem(swapDish.dish_id, 1, true); setSwap(null) }}>Yes, start with {swapDish.restaurant}</button>
         <button className="btn quiet" onClick={() => setSwap(null)}>Keep my cart</button>
       </Modal>}
+      {leaving && <Modal onClose={() => setLeaving(false)}>
+        <h2>Log out of the demo?</h2><p>This guest account has no password, so its cart and orders cannot be opened again.</p>
+        <button className="btn go wide" onClick={() => state.logOut(true)}>Yes, log out</button>
+        <button className="btn quiet" onClick={() => setLeaving(false)}>Stay</button>
+      </Modal>}
       {placed && <Placed order={placed} onDone={showTracking} />}
       <div id="toast" role="status" className={message ? 'on' : ''}>{message}</div>
     </AppContext>
+  )
+}
+
+/** The shape of the page while the menu loads. */
+function Loading() {
+  return (
+    <div role="status" aria-label="Loading Twiggy Genie">
+      <div className="top"><span className="mark">twiggy <b>genie</b></span></div>
+      <div className="shop"><div className="bone tall" /><div className="grid">{[1, 2, 3, 4, 5, 6].map(n => <div key={n}><div className="bone" /><div className="bone line" /></div>)}</div></div>
+    </div>
   )
 }

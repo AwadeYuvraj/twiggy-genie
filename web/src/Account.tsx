@@ -28,7 +28,7 @@ export function MyRules() {
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn go wide" disabled={busy}>Save rules</button>
       </form>
-      <p className="ends"><span className="note">{me.email ? `Signed in as ${me.email}` : 'You are using a guest account. Signing out ends it.'}</span><button className="btn sm" onClick={logOut}>Sign out</button></p>
+      <p className="ends"><span className="note">{me.email ? `Signed in as ${me.email}` : 'You are using a guest account. Logging out ends it.'}</span><button className="btn sm" onClick={() => logOut()}>Log out</button></p>
     </div></div>
   )
 }
