@@ -13,6 +13,10 @@ async def main() -> None:
         if await db.fetchval("select to_regclass('public.users') is not null"):
             # Columns added after the first release, so an existing database catches up
             await db.execute("alter table orders add column if not exists stars smallint check (stars between 1 and 5)")
+            await db.execute("alter table users add column if not exists guest boolean not null default false")
+            if not await db.fetchval("select to_regclass('public.groups') is not null"):
+                schema = Path("db/schema.sql").read_text("utf8")
+                await db.execute(schema[schema.index("create table groups"):schema.index("create table messages")])
             print("Tables already exist and are up to date.")
             return
         async with db.transaction():

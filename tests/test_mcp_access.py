@@ -41,7 +41,7 @@ def test_real_mcp_client_lists_and_calls(base_url, mode):
     assert tool.output_schema and tool.output_schema["properties"]["total"]["type"] == "integer"
     assert not result.is_error
     assert result.structured_content == {
-        "restaurant_id": None, "restaurant": None, "items": [], "total": 0, "max_total": None}
+        "restaurant_id": None, "restaurant": None, "items": [], "total": 0, "max_total": None, "group_code": None}
 
 
 @pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer made-up"}, {"Authorization": "Basic abc"}])

@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.api import router
-from app.auth import create_guest
+from app.auth import create_eval_user
 from app.commerce import CommerceError
 from app.config import Settings
 from app.db import close_pool, open_pool, pool
@@ -44,7 +44,7 @@ class TokenOut(BaseModel):
 @app.post("/api/eval/token")
 async def eval_token(profile: Profile) -> TokenOut:
     """Create a fresh test user with this profile. The token works as the bearer token for /mcp."""
-    return TokenOut(token=await create_guest(profile, "mcp", Settings().eval_token_days))
+    return TokenOut(token=await create_eval_user(profile, Settings().eval_token_days))
 
 
 @app.get("/api/health")

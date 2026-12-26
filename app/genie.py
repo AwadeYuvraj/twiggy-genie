@@ -18,7 +18,7 @@ from mcp.client import Client
 from mcp.client.streamable_http import streamable_http_client
 from openai import APIError, AsyncOpenAI
 
-from app import auth, commerce, listen
+from app import auth, commerce, listen, weather
 from app.config import Settings
 from app.db import pool
 from app.genie_rules import rules_brain
@@ -39,7 +39,7 @@ LOCAL_TOOLS = [
 ]
 
 SYSTEM = """You are Genie, the ordering assistant of Twiggy, a food delivery service in India.
-Now: {now}. City: {city}. Diet: {diet}. Allergies: {allergens}. Usual budget: ₹{budget}.
+Now: {now}. City: {city}. Diet: {diet}. Allergies: {allergens}. Usual budget: ₹{budget}.{weather}
 Cart: {cart}
 
 How to work
@@ -51,6 +51,7 @@ How to work
 - If a restaurant name is not found, ask if they meant the suggested one.
 - "for two" means quantity 2. "make it two" means set_quantity=true with quantity 2 on the dish already in the cart.
 - "less spicy": find a milder dish at the same restaurant with get_menu, add it, and set the old one to quantity 0.
+- If they want something for the weather or the time of day, that is enough to search on: choose a dish that suits it yourself.
 - To repeat a past order, pass replace_cart=true for its first dish only.
 - Spicy means spice 3 or more. Light or mild means spice 2 or less. For a meal use meals_only=true.
 - When the cart changes, the app shows the user a checked preview with the total. You cannot place orders. Never say an order is placed.
@@ -72,6 +73,7 @@ class Turn:
     def __init__(self, events: asyncio.Queue, user_id: UUID, text: str, client: Client):
         self.events, self.user_id, self.text, self.client = events, user_id, text, client
         self.limit = listen.spending_limit(text)
+        self.weather: weather.Weather | None = None  # looked up only when the message is about it
         self.steps: list[dict] = []
         self.options: list[dict] = []
         self.cart_changed, self.preview, self.placed = False, None, None
@@ -88,7 +90,8 @@ class Turn:
             args["max_price"] = min(args.get("max_price") or self.limit, self.limit)
         if name == "past_orders":
             orders = [o for o in await commerce.list_orders(self.user_id, 5) if o.status != "CANCELLED"]
-            result = {"orders": [o.model_dump(mode="json", include={"restaurant", "items", "total", "status"}) for o in orders]}
+            result = {"orders": [o.model_dump(mode="json", include={"restaurant", "total", "status"})
+                                 | {"items": [i.model_dump() for i in o.items if not i.for_person]} for o in orders]}
         elif name == "add_food_rule":
             result = await add_rules(self.user_id, set(args.get("allergens") or []) & set(listen.ALLERGEN_WORDS), args.get("diet"))
         else:
@@ -170,10 +173,12 @@ async def _ask(ai: AsyncOpenAI, model: str, messages: list, tools: list, turn: T
 async def _model_brain(turn: Turn, model: str, history: list[dict], cart: dict) -> str:
     settings = Settings()
     profile = await commerce.get_profile(pool(), turn.user_id)
-    lines = [f"{i['quantity']} × {i['name']} ({i['dish_id']})" for i in cart["items"]]
+    # noqa
+    lines = [f"{i['quantity']} × {i['name']} ({i['dish_id']})" + (f" chosen by their friend {i['for_person']}" if i["for_person"] else "") for i in cart["items"]]
     system = SYSTEM.format(
         now=datetime.now(INDIA).strftime("%A %H:%M"), city=profile["city"], diet=profile["diet"],
         allergens=", ".join(profile["allergens"]) or "none", budget=profile["budget"],
+        weather=f"\nWeather: {turn.weather.degrees}°C, {turn.weather.kind}. {turn.weather.suits}." if turn.weather else "",
         cart=f"{', '.join(lines)} from {cart['restaurant']} ({cart['restaurant_id']}), ₹{cart['total']}" if lines else "empty")
     listed = (await turn.client.list_tools()).tools
     names = FOR_THE_MODEL + (["cancel_order"] if listen.CANCEL.search(turn.text) else [])
@@ -227,7 +232,7 @@ async def _think(turn: Turn, history: list[dict], cart: dict) -> str:
             if turn.cart_changed:
                 return ""
     turn.mode, turn.model = "rules", None
-    return await rules_brain(turn.text, cart, turn.limit, turn.tool)
+    return await rules_brain(turn.text, cart, turn.limit, turn.tool, turn.weather.kind if turn.weather else None)
 
 
 # ---------------------------------------------------------------- one message
@@ -243,6 +248,8 @@ async def _place(turn: Turn, confirmation_id: str) -> tuple[str, str | None]:
         return f"Ordered. About {result['eta_minutes']} minutes from {result['restaurant']}.", None
     if result["error"] == "HIGH_VALUE_CONFIRMATION_REQUIRED":
         return f"One more check: this is ₹{result['total']:,}, above ₹2,000. Shall I still order it?", result["confirmation_id"]
+    if result["error"] == "ACCOUNT_REQUIRED":
+        return "Almost there. Create a free account or log in, and then approve it. Your cart is saved.", confirmation_id
     again = await turn.tool("preview_order", {})  # the preview expired or something changed: show a fresh one
     if "error" in again:
         return again["message"], None
@@ -261,6 +268,8 @@ async def _answer(turn: Turn, history: list[dict], pending: str | None) -> tuple
     noted = [f"no {a.replace('_', ' ')}" for a in rules["added_allergies"]] + ([rules["new_diet"]] if rules["new_diet"] else [])
     cart = await turn.tool("view_cart", {})
     turn.steps.clear()  # a routine look, not something Genie chose to do
+    if weather.ASKED.search(turn.text):
+        turn.weather = await weather.today((await commerce.get_profile(pool(), turn.user_id))["city"])
     text = await _think(turn, history, cart)
     if not turn.placed and CLAIMS_ORDERED.search(text) and not re.search(r"track|status|where|kahan", turn.text, re.I):
         text = ""  # the model may not claim what did not happen

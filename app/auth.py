@@ -21,11 +21,11 @@ def _hash(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
 
 
-async def _add_user(db, profile: Profile, *, email: str | None, password_hash: str | None, name: str) -> UUID:
+async def _add_user(db, profile: Profile, *, email: str | None, password_hash: str | None, name: str, guest: bool = False) -> UUID:
     lat, lng = CITY_CENTRES[profile.city]
     user_id = await db.fetchval(
-        "insert into users (email, password_hash, is_eval) values ($1, $2, $3) returning id",
-        email, password_hash, email is None)
+        "insert into users (email, password_hash, is_eval, guest) values ($1, $2, $3, $4) returning id",
+        email, password_hash, email is None, guest)
     await db.execute(
         """insert into profiles (user_id, name, city, address, lat, lng, diet, allergens, budget)
            values ($1, $2, $3, $4, $5, $6, $7, $8, $9)""",
@@ -43,19 +43,42 @@ async def issue_token(db, user_id: UUID, kind: str, days: int) -> str:
     return token
 
 
-async def create_guest(profile: Profile, kind: str, days: int) -> str:
-    """Make a fresh user with no password and return a token. Used by /api/eval/token and "Try without an account"."""
+async def create_eval_user(profile: Profile, days: int) -> str:
+    """A fresh user for /api/eval/token, who can order like anyone with an account. Returns an MCP token."""
     async with pool().acquire() as db, db.transaction():
-        return await issue_token(db, await _add_user(db, profile, email=None, password_hash=None, name="Guest"), kind, days)
+        return await issue_token(db, await _add_user(db, profile, email=None, password_hash=None, name="Guest"), "mcp", days)
 
 
-async def sign_up(email: str, password: str, name: str, profile: Profile, days: int) -> str | None:
-    """Returns a web token, or None if the email is taken."""
+async def create_guest(profile: Profile, name: str, days: int) -> str:
+    """Someone looking around on the website. They can fill a cart, but need an account to order."""
+    async with pool().acquire() as db, db.transaction():
+        return await issue_token(db, await _add_user(db, profile, email=None, password_hash=None, name=name, guest=True), "web", days)
+
+
+async def guest_behind(token: str | None) -> UUID | None:
+    """The guest this browser session belongs to, if it is a guest's."""
+    row = await find_token(token, ["web"]) if token else None
+    return await pool().fetchval("select id from users where id = $1 and guest", row["user_id"]) if row else None
+
+
+async def sign_up(email: str, password: str, name: str, profile: Profile, days: int, guest_id: UUID | None = None) -> str | None:
+    """Returns a web token, or None if the email is taken. A guest becomes the account, so the cart and chat stay."""
     password_hash = await asyncio.to_thread(passwords.hash, password)
     async with pool().acquire() as db, db.transaction():
         if await db.fetchval("select 1 from users where email = $1", email):
             return None
-        user_id = await _add_user(db, profile, email=email, password_hash=password_hash, name=name)
+        if guest_id:
+            user_id = guest_id
+            await db.execute("delete from tokens where user_id = $1", guest_id)  # a new login gets a new token
+            await db.execute(
+                "update users set email = $2, password_hash = $3, is_eval = false, guest = false where id = $1", guest_id, email, password_hash)
+            await db.execute(
+                # A new version cancels open previews, so only when the rules really changed
+                """update profiles set name = $2, diet = $3, allergens = $4, budget = $5, city = $6,
+                       version = version + ((diet, allergens, budget, city) is distinct from ($3, $4, $5, $6))::int where user_id = $1""",
+                guest_id, name, profile.diet, profile.allergens, profile.budget, profile.city)
+        else:
+            user_id = await _add_user(db, profile, email=email, password_hash=password_hash, name=name)
         return await issue_token(db, user_id, "web", days)
 
 

@@ -75,7 +75,7 @@ export function Track({ id }: { id: string }) {
             {[1, 2, 3, 4, 5].map(n => <button key={n} aria-label={plural(n, 'star')} className={n <= (order.stars ?? 0) ? 'on' : ''} onClick={() => { play('add'); void act('rating', { stars: n }) }}>★</button>)}
           </div></div>}
         <div className="panel"><h2>Your order</h2>
-          <ul className="items">{order.items.map(i => <li key={i.dish_id}><Photo dish={baseName(i.name)} /><span>{i.quantity} × {i.name}</span><b>{rupees(i.price * i.quantity)}</b></li>)}</ul>
+          <ul className="items">{order.items.map(i => <li key={i.for_person + i.dish_id}><Photo dish={baseName(i.name)} /><span>{i.quantity} × {i.name}{i.for_person && ` for ${i.for_person}`}</span><b>{rupees(i.price * i.quantity)}</b></li>)}</ul>
           <div className="tot disp"><span>Total</span><span>{rupees(order.total)}</span></div>
         </div>
         <div className="ends">
@@ -144,7 +144,7 @@ export function Orders() {
       <div><h1>My orders</h1><p className="lead">Every repeat is checked again against today's rules.</p></div>
       {error && <p className="err">{error}</p>}
       {!orders && !error && <div role="status" aria-label="Loading your orders"><div className="bone" /><div className="bone line" /></div>}
-      {orders?.map(o => (
+      <div className="list">{orders?.map(o => (
         <section className="panel past" key={o.order_id}>
           <Photo dish={baseName(o.items[0].name)} />
           <div><h2>{o.restaurant}</h2><p>{o.items.map(i => `${i.quantity} × ${i.name}`).join(', ')}</p>
@@ -154,7 +154,7 @@ export function Orders() {
             <button className="btn sm" onClick={() => orderAgain(o)}>Order again</button>
           </p></div>
         </section>
-      ))}
+      ))}</div>
       {orders?.length === 0 && <section className="panel empty"><ClipboardList aria-hidden="true" /><h2>No orders yet</h2><p>Place one and it will show up here with its status.</p><p style={{ marginTop: 12 }}><button className="btn go" onClick={() => go('/')}>Find food</button></p></section>}
     </div></div>
   )

@@ -36,7 +36,9 @@ The website, outside assistants and Genie all end in the same functions in `comm
 | Two yeses above ₹2,000 | The first `place_order` is refused and returns a new id |
 | "Under 300" | Genie passes the limit to the cart, which refuses to go over it |
 | Text written by restaurants | Descriptions are never selected from the database, so no model can read them |
-| One user cannot touch another's data | Every query uses the user id from the token, never one from the request |
+| Guests cannot order | `place_order` checks for an account, so the website, Genie and MCP all refuse. Users from `/api/eval/token` can order |
+| Group orders | Each line belongs to one person and is checked against that person's rules on add, on preview and on order. Only the host can order, and any friend's edit cancels the host's open preview |
+| One user cannot touch another's data | Every query uses the user id from the token, never one from the request. The one exception is a group link, which opens only the dishes in that order, never the address |
 
 ## Data model
 
@@ -50,6 +52,8 @@ erDiagram
   confirmations ||--o| orders : "allows one"
   orders ||--o{ order_items : copies
   users ||--o{ messages : "chats in"
+  users ||--o{ groups : hosts
+  groups ||--o{ group_members : "joined by"
   restaurants ||--o{ dishes : sells
 ```
 
@@ -58,6 +62,7 @@ erDiagram
 ## Trade-offs
 
 - **Order status is worked out from the time**, not written by a background job. It cannot get stuck, and serverless hosting has no place for a job. The demo clock takes 5 minutes for a delivery.
+- **Group orders reuse the host's cart** instead of having their own. That way they get every existing check for free. The page asks for changes every 3 seconds, which is simpler on serverless hosting than a live connection.
 - **Stateless MCP.** Any server instance can answer any request. The cost is no server-to-client messages, which these tools do not need.
 - **Genie uses our MCP server instead of calling functions directly.** It costs a few milliseconds, and it means Genie proves the same interface other assistants use.
 - **A small free model.** It sometimes picks a worse dish or phrases things badly. It cannot break a safety rule, because none depends on it.
@@ -67,4 +72,4 @@ erDiagram
 
 ## Not built
 
-Real payment, real restaurants, group orders and weather-based suggestions.
+Real payment, splitting the bill in a group order, and real restaurants.

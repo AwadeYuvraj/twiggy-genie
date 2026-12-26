@@ -1,19 +1,22 @@
-import { ArrowRight, Clock, Flame, IndianRupee, Leaf, MapPin, Sparkles, Star, Timer, Users, X } from 'lucide-react'
+import { ArrowRight, Clock, CloudRain, CloudSun, Flame, IndianRupee, Leaf, MapPin, Mic, Snowflake, Sparkles, Sun, Star, Timer, Users, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { Dish, Restaurant } from './api'
 import { useApp } from './app-context'
 import { Photo } from './photo'
-import { CATEGORIES, baseName, best, greeting, groupSizes, rupees } from './food'
+import { useEar } from './voice'
+import { CATEGORIES, baseName, best, greeting, groupSizes, rupees, suggest } from './food'
 import { DishRow } from './parts'
 
 const QUICK = [['veg', 'Pure veg', Leaf], ['top', 'Rated 4.2+', Star], ['fast', 'Under 30 min', Timer], ['cheap', 'Dishes under ₹200', IndianRupee]] as const
 const ASKS = [['Something spicy under ₹300 in 30 minutes', 'Spicy, under ₹300', Flame], ['10 veg thalis for the office', 'Office lunch for 10', Users]] as const
 type Quick = (typeof QUICK)[number][0]
+const SKY = { rain: CloudRain, hot: Sun, cold: Snowflake, mild: CloudSun }
 const SORTS = { best: 'Best for you', rating: 'Rating', time: 'Fastest', price: 'Lowest price' }
 interface Place { r: Restaurant; all: Dish[]; safe: Dish[]; show: Dish[] }
 
-export function Home({ search, onSearch, onAsk }: { search: string; onSearch: (text: string) => void; onAsk: (text: string) => void }) {
-  const { me, catalog, latest, orderAgain, go } = useApp()
+export function Home({ search, onSearch, onAsk }: { search: string; onSearch: (text: string) => void; onAsk: (text: string, spoken?: boolean) => void }) {
+  const { me, catalog, latest, orderAgain, go, weather, toast } = useApp()
+  const ear = useEar(text => onAsk(text, true), toast)
   const [category, setCategory] = useState<string | null>(null)
   const [quick, setQuick] = useState<Quick[]>([])
   const [sort, setSort] = useState<keyof typeof SORTS>('best')
@@ -42,6 +45,8 @@ export function Home({ search, onSearch, onAsk }: { search: string; onSearch: (t
   shown = [...shown].sort((a, b) => Number(b.r.is_open) - Number(a.r.is_open) || rank(a) - rank(b))
 
   const open = new Set(places.filter(p => p.r.is_open).map(p => p.r.restaurant_id))
+  const now = suggest(places.flatMap(p => p.r.is_open ? p.safe : []), weather, 4)
+  const Sky = SKY[weather?.kind ?? 'mild']
   const dishes = text ? groupSizes(catalog.dishes.filter(d => open.has(d.restaurant_id) && d.name.toLowerCase().includes(text)))
     .sort((a, b) => Number(!!a[0].blocked) - Number(!!b[0].blocked) || b[0].rating - a[0].rating).slice(0, 6) : []
   const categories = CATEGORIES.filter(c => places.some(p => p.r.is_open && p.safe.some(d => c[1].test(d.name))))
@@ -62,6 +67,7 @@ export function Home({ search, onSearch, onAsk }: { search: string; onSearch: (t
         <div><h1>{greeting()}, {me.name.split(' ')[0]}.</h1><p>Tell Genie what you feel like. It checks every dish against your rules.</p>
           <form onSubmit={e => { e.preventDefault(); onAsk(wish) }}>
             <input value={wish} maxLength={500} required aria-label="Ask Genie" placeholder="Something spicy under 300 in 30 minutes" onChange={e => setWish(e.target.value)} />
+            <button type="button" className="btn mic" aria-pressed={ear.listening} onClick={ear.toggle}><Mic aria-hidden="true" />{ear.listening ? 'Listening' : 'Speak'}</button>
             <button className="btn go"><Sparkles aria-hidden="true" />Ask Genie</button>
           </form>
           <div className="tries">{ASKS.map(([ask, label, Icon]) => <button key={label} onClick={() => onAsk(ask)}><Icon aria-hidden="true" />{label}</button>)}</div>
@@ -74,6 +80,8 @@ export function Home({ search, onSearch, onAsk }: { search: string; onSearch: (t
           <span><strong>{latest.restaurant}</strong><small>{latest.items.map(i => `${i.quantity} × ${i.name}`).join(', ')}</small></span><ArrowRight aria-hidden="true" />
         </button>
       </div></section>}
+      {!text && now.dishes.length > 0 && <section><h2>{now.title}{weather && <span className="sky"><Sky aria-hidden="true" />{weather.degrees}° in {me.city}</span>}</h2>
+        <div className="items2 picks">{now.dishes.map(d => <DishRow key={d.dish_id} sizes={[d]} isOpen showRestaurant />)}</div></section>}
       {!text && <section><h2>What do you feel like?</h2><div className="cats">
         {categories.map(([name, covers, usual]) => (
           <button key={name} aria-pressed={category === name} onClick={() => {

@@ -1,5 +1,5 @@
 // How food is grouped, and named on screen. No rules here: the server decides what a person may order.
-import type { Diet, Dish, Rules, Status } from './api'
+import type { Diet, Dish, Rules, Status, Weather } from './api'
 
 export const DIETS: Record<Diet, string> = { veg: 'Vegetarian', jain: 'Jain', eggetarian: 'Eggetarian', nonveg: 'Eats everything' }
 export const STAGES: Status[] = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED']
@@ -41,5 +41,19 @@ export function groupSizes(dishes: Dish[]): Dish[][] {
 export function best(dishes: Dish[]): Dish[] {
   const seen = new Set<string>()
   return [...dishes].sort((a, b) => b.rating - a.rating).filter(d => !seen.has(baseName(d.name)) && seen.add(baseName(d.name)))
+}
+const MEALS: [number, string, RegExp][] = [
+  [11, 'Breakfast picks for now', /idli|dosa|upma|vada|paratha/i], [16, 'Lunch picks for now', /biryani|thali|khichdi|dal|bhature|bowl/i],
+  [19, 'Snack picks for now', /puri|pav|bhel|chaat|dabeli|roll/i], [24, 'Dinner picks for now', /paneer|biryani|chicken|dal|thali|noodle/i],
+]
+const WEATHER_PICKS = {
+  rain: ['Rain calls for something hot', /pav|manchurian|fry|roll|vada/i], hot: ['Light food for a hot day', /salad|bhel|custard|chaat|rasmalai/i],
+  cold: ['Warm food for a cold day', /makhani|biryani|paratha|rogan|khichdi|butter/i],
+} as const
+/** Dishes for the weather, or for the time of day when the weather is mild or unknown. `dishes` must already be safe and open. */
+export function suggest(dishes: Dish[], weather: Weather | null, count: number, hour = new Date().getHours()) {
+  const [title, fits] = weather && weather.kind !== 'mild' ? WEATHER_PICKS[weather.kind] : MEALS.find(m => hour < m[0])!.slice(1) as [string, RegExp]
+  const picks = [...best(dishes.filter(d => fits.test(d.name))), ...best(dishes)]
+  return { title, dishes: picks.filter((d, i) => picks.findIndex(x => baseName(x.name) === baseName(d.name)) === i).slice(0, count) }
 }
 export const greeting = (hour = new Date().getHours()) => hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'

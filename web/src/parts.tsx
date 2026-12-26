@@ -18,9 +18,9 @@ export function Modal({ children, onClose }: { children: ReactNode; onClose: () 
 }
 
 export function Stepper({ dish }: { dish: { dish_id: string; name: string } }) {
-  const { cart, setItem } = useApp()
+  const { cart, setItem, person } = useApp()
   const [busy, setBusy] = useState(false)
-  const count = cart.items.find(line => line.dish_id === dish.dish_id)?.quantity ?? 0
+  const count = cart.items.find(line => line.dish_id === dish.dish_id && line.for_person === person)?.quantity ?? 0
   const change = async (quantity: number) => {
     setBusy(true)
     await setItem(dish.dish_id, quantity)
@@ -48,10 +48,10 @@ function Facts({ dish }: { dish: Dish }) {
 
 /** One dish on a menu. `sizes` holds every size of it, cheapest first. */
 export function DishRow({ sizes, isOpen, showRestaurant }: { sizes: Dish[]; isOpen: boolean; showRestaurant?: boolean }) {
-  const { cart, go } = useApp()
+  const { cart, go, person } = useApp()
   const [choosing, setChoosing] = useState(false)
   const dish = sizes[0], name = baseName(dish.name)
-  const added = cart.items.filter(line => sizes.some(s => s.dish_id === line.dish_id)).reduce((n, line) => n + line.quantity, 0)
+  const added = cart.items.filter(line => line.for_person === person && sizes.some(s => s.dish_id === line.dish_id)).reduce((n, line) => n + line.quantity, 0)
   return (
     <article className={`mi ${dish.blocked ? 'dim' : ''}`}>
       <div>
@@ -91,14 +91,14 @@ const CITIES = ['Bengaluru', 'Chennai', 'Delhi', 'Hyderabad', 'Mumbai', 'Pune']
 const ALLERGENS = ['peanut', 'tree_nut', 'dairy', 'gluten', 'soy', 'egg', 'shellfish', 'fish']
 
 /** Diet, allergies, city and budget. Used when signing up and on My rules. */
-export function RuleFields({ rules, onChange }: { rules: Rules; onChange: (rules: Rules) => void }) {
+export function RuleFields({ rules, onChange, foodOnly }: { rules: Rules; onChange: (rules: Rules) => void; foodOnly?: boolean }) {
   const all = [...ALLERGENS, ...rules.allergens.filter(a => !ALLERGENS.includes(a))]
   const toggle = (a: string) => onChange({
     ...rules, allergens: rules.allergens.includes(a) ? rules.allergens.filter(x => x !== a) : [...rules.allergens, a],
   })
   return (
     <>
-      <div className="two">
+      {!foodOnly && <div className="two">
         <label>City
           <select value={rules.city} onChange={e => onChange({ ...rules, city: e.target.value })}>
             {CITIES.map(city => <option key={city}>{city}</option>)}
@@ -107,7 +107,7 @@ export function RuleFields({ rules, onChange }: { rules: Rules; onChange: (rules
         <label>Usual budget, ₹
           <input type="number" min={50} max={20000} required value={rules.budget || ''} onChange={e => onChange({ ...rules, budget: +e.target.value })} />
         </label>
-      </div>
+      </div>}
       <fieldset className="toggles"><legend>Diet</legend>
         {(Object.keys(DIETS) as Me['diet'][]).map(diet => (
           <label key={diet}><input type="radio" name="diet" checked={rules.diet === diet} onChange={() => onChange({ ...rules, diet })} />{DIETS[diet]}</label>

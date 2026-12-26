@@ -45,9 +45,15 @@ def test_everything_personal_needs_a_login(base_url):
         assert browser(base_url).get(path).status_code == 401
 
 
-def test_guest_orders_and_follows_live_updates(base_url):
-    me = browser(base_url)
-    keep_cookie(me, me.post("/auth/guest", json=PROFILE))
+def member(url: str, name: str = "Asha", **rules) -> httpx.Client:
+    me = browser(url)
+    body = {"email": f"{secrets.token_hex(6)}@example.com", "password": secrets.token_urlsafe(12), "name": name, "profile": {**PROFILE, **rules}}
+    keep_cookie(me, me.post("/auth/signup", json=body))
+    return me
+
+
+def test_order_and_follow_live_updates(base_url):
+    me = member(base_url)
     city = me.get("/catalog").json()
     places = city["restaurants"]
     assert len(places) == 20 and len(city["dishes"]) == 500 and any(not r["is_open"] for r in places)
@@ -62,8 +68,7 @@ def test_guest_orders_and_follows_live_updates(base_url):
 
 
 def test_profile_change_cancels_an_open_preview(base_url):
-    me = browser(base_url)
-    keep_cookie(me, me.post("/auth/guest", json={**PROFILE, "diet": "nonveg", "allergens": []}))
+    me = member(base_url, diet="nonveg", allergens=[])
     dairy = next(d for d in me.get("/search", params={"query": "paneer", "limit": 50}).json()["dishes"] if "dairy" in d["allergens"])
     me.post("/cart", json={"dish_id": dairy["dish_id"]})
     preview = me.post("/orders/preview").json()

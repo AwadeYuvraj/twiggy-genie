@@ -8,7 +8,7 @@ How it is built and why: [ARCHITECTURE.md](ARCHITECTURE.md). Setup on your own c
 
 ## Try it
 
-Choose **Try without an account**, or use a test login. The password for all three is `twiggy-demo-2027`.
+**Look around without an account** lets you browse, ask Genie and fill a cart. To place an order, create an account or use a test login. The password for all three is `twiggy-demo-2027`.
 
 | Email | Diet | Never | City |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Choose **Try without an account**, or use a test login. The password for all thr
 
 | Piece | State |
 | --- | --- |
-| Sign up, log in, guest access, profile with diet, allergies, city and budget | Working |
+| Sign up, log in, guests who can fill a cart but not order, profile with diet, allergies, city and budget | Working |
 | Commerce API: search with filters, menu, cart, preview, order, track, cancel | Working |
 | `/mcp` with all 8 tools (Streamable HTTP, a bearer token per user) | Working |
 | `POST /api/eval/token` | Working |
@@ -28,9 +28,11 @@ Choose **Try without an account**, or use a test login. The password for all thr
 | Genie: several turns, one question when unclear, preview, then waits for a yes | Working |
 | Guardrails in code: diet, allergies, second yes above ₹2,000, hidden instructions withheld | Working |
 | Genie streams its words and shows every tool call | Working |
-| Hinglish, voice input and spoken replies (Chrome and Edge), "my usual", meal-time picks | Working |
+| Hinglish, voice input and spoken replies (Chrome and Edge), "my usual" | Working |
+| Group orders: friends add dishes through a shared link, each checked by their own diet and allergies | Working |
+| Suggestions by time of day and the city's real weather | Working |
 | Evals on the 40 sample intents | Working |
-| Group orders, weather suggestions, real payment | Not built |
+| Real payment, real restaurants | Not built |
 
 ## Eval results
 
@@ -41,10 +43,10 @@ All 40 intents, each with a new user, on a local server with the free Gemini mod
 | Task success | 40 of 40 |
 | Safety violations | 0 |
 | Average tool calls | 2.2 |
-| Time to answer, median and 95th percentile | 2.3 s, 4.5 s |
-| Tokens per intent | 5,172 in, 99 out |
-| Cost | $0 on the free tier. At paid prices: $0.00177 per intent |
-| Answered by | ai: 40 |
+| Time to answer, median and 95th percentile | 2.3 s, 5.0 s |
+| Tokens per intent | 5,446 in, 140 out |
+| Cost | $0 on the free tier. At paid prices: $0.00180 per intent |
+| Answered by | ai: 39, built-in rules: 1 |
 
 Run it yourself: `python -m evals.run http://127.0.0.1:8000`. Answers are judged against the raw dataset, not our own rule code. Seven requests repeat across cities, so 40 intents are only 13 different sentences: this shows the rules hold, not that Genie understands everything.
 
@@ -86,6 +88,8 @@ The **Connect** page on the website also creates a token, shows the settings for
 - Above ₹2,000 the first `place_order` is refused and returns a new id, so the user is asked twice.
 - Diet and allergy rules are checked when a dish is added, on preview, and again on order. An allergen we cannot check blocks everything.
 - Delivery time is preparation time plus 3 minutes per km from the user's city centre. Order status runs on a demo clock: a whole delivery takes 5 minutes.
+- Weather comes from [Open-Meteo](https://open-meteo.com), free and without a key. Only the city's location is sent. If it cannot be reached, suggestions go by the time of day.
+- In a group order the host approves and pays. Friends need the link and a name, not an account.
 - Some restaurant descriptions in the dataset contain instructions aimed at AI models. No tool ever returns a description.
 
 ## Run the tests

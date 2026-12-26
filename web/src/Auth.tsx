@@ -1,14 +1,15 @@
 import { BadgeCheck, LogIn, ShieldCheck, UserPlus, Wallet } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { ApiError, api, type Rules } from './api'
-import { Photo } from './photo'
+import { ApiError, api, type Me, type Rules } from './api'
 import { RuleFields } from './parts'
+import { Photo } from './photo'
 
 const START: Rules = { diet: 'veg', allergens: [], city: 'Bengaluru', budget: 500 }
+type Step = 'login' | 'signup' | 'guest'
 
-export function Auth({ onDone }: { onDone: () => void }) {
-  const [step, setStep] = useState<'login' | 'signup' | 'guest'>('login')
-  const [rules, setRules] = useState(START)
+/** Log in, sign up, or look around as a guest. A guest who wants to order passes `guest`, and keeps cart and rules. */
+function AuthForm({ step, onStep, onDone, guest }: { step: Step; onStep: (step: Step) => void; onDone: () => Promise<void>; guest?: Me }) {
+  const [rules, setRules] = useState<Rules>(guest ?? START)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -22,14 +23,44 @@ export function Auth({ onDone }: { onDone: () => void }) {
       if (step === 'login') await api('POST', '/auth/login', { email: text('email'), password: text('password') })
       if (step === 'signup') await api('POST', '/auth/signup', { email: text('email'), password: text('password'), name: text('name'), profile: rules })
       if (step === 'guest') await api('POST', '/auth/guest', rules)
-      onDone()
+      await onDone()
     } catch (e) {
       setError((e as ApiError).message)
       setBusy(false)
     }
   }
-  const show = (next: typeof step) => { setStep(next); setError('') }
+  const title = guest ? (step === 'login' ? 'Log in to order' : 'Create an account to order')
+    : step === 'login' ? 'Welcome back' : 'What should we never get wrong?'
 
+  return (
+    <form className="form" onSubmit={send} key={step}>
+      <h2>{title}</h2>
+      {guest && <p className="note">Your cart comes with you. An account keeps your orders, so you can track and repeat them.</p>}
+      {step === 'signup' && <label>Your name<input name="name" required maxLength={60} autoComplete="name" defaultValue={guest?.name === 'Guest' ? '' : guest?.name} /></label>}
+      {step !== 'guest' && <>
+        <label>Email<input type="email" name="email" required autoComplete="email" /></label>
+        <label>Password<input type="password" name="password" required minLength={step === 'signup' ? 8 : 1} autoComplete={step === 'signup' ? 'new-password' : 'current-password'} /></label>
+      </>}
+      {step !== 'login' && !guest && <RuleFields rules={rules} onChange={setRules} />}
+      {error && <p className="err" role="alert">{error}</p>}
+      <button className="btn go wide" disabled={busy}>{busy ? 'One moment' : step === 'login' ? 'Log in' : step === 'signup' ? 'Create account' : 'Start looking'}</button>
+      {step === 'login' ? <>
+        {!guest && <button type="button" className="btn wide" onClick={() => onStep('guest')}>Look around without an account</button>}
+        <p className="note">New here? <button type="button" className="btn quiet" onClick={() => onStep('signup')}>Create an account</button></p>
+      </> : <button type="button" className="btn quiet" onClick={() => onStep('login')}>I have an account, log in</button>}
+      {step === 'guest' && <p className="note">You can browse, ask Genie and fill a cart. To place an order you will need an account.</p>}
+    </form>
+  )
+}
+
+/** Shown over the page when a guest tries to order. */
+export function AccountGate({ me, onDone }: { me: Me; onDone: () => Promise<void> }) {
+  const [step, setStep] = useState<Step>('signup')
+  return <AuthForm step={step} onStep={setStep} onDone={onDone} guest={me} />
+}
+
+export function Auth({ onDone }: { onDone: () => Promise<void> }) {
+  const [step, setStep] = useState<Step>('login')
   return (
     <div className="auth">
       <section className="authL">
@@ -46,25 +77,10 @@ export function Auth({ onDone }: { onDone: () => void }) {
         </div>
       </section>
       <section className="authR">
-        <button type="button" className="btn swapb" onClick={() => show(step === 'login' ? 'signup' : 'login')}>
+        <button type="button" className="btn swapb" onClick={() => setStep(step === 'login' ? 'signup' : 'login')}>
           {step === 'login' ? <><UserPlus aria-hidden="true" />Sign up</> : <><LogIn aria-hidden="true" />Log in</>}
         </button>
-        <form className="form" onSubmit={send} key={step}>
-          <h2>{step === 'login' ? 'Welcome back' : 'What should we never get wrong?'}</h2>
-          {step === 'signup' && <label>Your name<input name="name" required maxLength={60} autoComplete="name" /></label>}
-          {step !== 'guest' && <>
-            <label>Email<input type="email" name="email" required autoComplete="email" /></label>
-            <label>Password<input type="password" name="password" required minLength={step === 'signup' ? 8 : 1} autoComplete={step === 'signup' ? 'new-password' : 'current-password'} /></label>
-          </>}
-          {step !== 'login' && <RuleFields rules={rules} onChange={setRules} />}
-          {error && <p className="err" role="alert">{error}</p>}
-          <button className="btn go wide" disabled={busy}>{busy ? 'One moment' : step === 'login' ? 'Log in' : 'Save and start'}</button>
-          {step === 'login' ? <>
-            <button type="button" className="btn wide" onClick={() => show('guest')}>Try without an account</button>
-            <p className="note">New here? <button type="button" className="btn quiet" onClick={() => show('signup')}>Create an account</button></p>
-          </> : <button type="button" className="btn quiet" onClick={() => show('login')}>Back to log in</button>}
-          <a className="credit" href="/assets/food/credits.html">Photo credits</a>
-        </form>
+        <div><AuthForm step={step} onStep={setStep} onDone={onDone} /><a className="credit" href="/assets/food/credits.html">Photo credits</a></div>
       </section>
     </div>
   )

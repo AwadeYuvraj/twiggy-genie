@@ -1,12 +1,13 @@
-import { Bot, ClipboardList, LogOut, MapPin, Plug, Search, ShieldCheck, ShoppingBag, UtensilsCrossed } from 'lucide-react'
+import { Bot, ClipboardList, LogOut, MapPin, Plug, Search, ShieldCheck, ShoppingBag, UserPlus, UtensilsCrossed } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ApiError, api, type Cart, type Catalog, type Me, type Order } from './api'
+import { ApiError, api, type Cart, type Catalog, type Me, type Order, type Weather } from './api'
 import { Connect, MyRules } from './Account'
 import { AppContext, type AppState } from './app-context'
-import { Auth } from './Auth'
+import { AccountGate, Auth } from './Auth'
 import { Checkout } from './Checkout'
 import { DIETS, STATUS_TEXT, nice, rupees } from './food'
 import { Genie } from './Genie'
+import { GroupOrder, JoinGroup } from './Group'
 import { Home } from './Home'
 import { Orders, Placed, Track } from './Orders'
 import { Modal, items } from './parts'
@@ -24,11 +25,13 @@ export default function App() {
   const [latest, setLatest] = useState<Order | null>(null)
   const [path, setPath] = useState(readPath)
   const [search, setSearch] = useState('')
-  const [ask, setAsk] = useState('') // typed on the home page, sent by the Genie page
+  const [ask, setAsk] = useState<{ text: string; spoken?: boolean } | null>(null) // typed on the home page, sent by the Genie page
   const [message, setMessage] = useState('')
   const [placed, setPlaced] = useState<Order | null>(null)
   const [swap, setSwap] = useState<string | null>(null) // dish waiting for "start a new cart?"
   const [failed, setFailed] = useState('')
+  const [weather, setWeather] = useState<Weather | null>(null)
+  const [gate, setGate] = useState(false) // a guest wants to order
   const [leaving, setLeaving] = useState(false) // a guest is asked first, because logging out ends the demo
 
   const load = useCallback(async () => {
@@ -40,6 +43,7 @@ export default function App() {
       ])
       setData({ me, catalog, cart })
       setLatest(orders[0] ?? null)
+      api<Weather | null>('GET', '/weather').then(setWeather, () => {}) // a nice extra, so nothing waits for it
     } catch (e) {
       if ((e as ApiError).code === '401') setData('signed-out')
       else setFailed((e as ApiError).message)
@@ -86,13 +90,25 @@ export default function App() {
       else setMessage(refusal.message)
     }
   }, [])
+  const reloadCart = useCallback(async () => {
+    const cart = await api<Cart>('GET', '/cart')
+    setData(old => old && old !== 'signed-out' && JSON.stringify(old.cart) !== JSON.stringify(cart) ? { ...old, cart } : old)
+  }, [])
+  // While a group order is open, friends change the cart too
+  const groupOpen = !!data && data !== 'signed-out' && !!data.cart.group_code
+  useEffect(() => {
+    if (!groupOpen) return
+    const timer = setInterval(() => { if (!document.hidden) reloadCart().catch(() => {}) }, 4000)
+    return () => clearInterval(timer)
+  }, [groupOpen, reloadCart])
+  const needAccount = useCallback(() => setGate(true), [])
   const signedIn = data && data !== 'signed-out' ? data : null
   const state = useMemo<AppState | null>(() => signedIn && {
-    ...signedIn, latest, setLatest, go, toast: setMessage, setItem, refresh: load,
+    ...signedIn, person: '', weather, needAccount, reloadCart, latest, setLatest, go, toast: setMessage, setItem, refresh: load,
     orderAgain: async order => {
       try {
         let cart = signedIn.cart
-        for (const [i, line] of order.items.entries()) {
+        for (const [i, line] of order.items.filter(line => !line.for_person).entries()) { // friends' dishes had friends' rules
           cart = await api<Cart>('POST', '/cart', { dish_id: line.dish_id, quantity: line.quantity, set_quantity: true, replace_cart: i === 0 })
         }
         setCart(cart)
@@ -107,7 +123,7 @@ export default function App() {
       play('placed')
       setLatest(order)
       setPlaced(order)
-      setCart({ restaurant_id: null, restaurant: null, items: [], total: 0, max_total: null })
+      setCart({ restaurant_id: null, restaurant: null, items: [], total: 0, max_total: null, group_code: null })
     },
     saveMe: async me => {
       const { name, address, diet, allergens, city, budget } = me
@@ -123,8 +139,8 @@ export default function App() {
       setData('signed-out')
       go('/')
     },
-  }, [signedIn, latest, setItem, load])
-  const asked = useCallback(() => setAsk(''), [])
+  }, [signedIn, latest, setItem, load, weather, needAccount, reloadCart])
+  const asked = useCallback(() => setAsk(null), [])
   const showTracking = useCallback(() => {
     setPlaced(null)
     if (last.current) go(`/track/${last.current.order_id}`)
@@ -132,11 +148,12 @@ export default function App() {
 
   if (failed && !state) return <div className="load"><p>{failed}</p><button className="btn go" onClick={load}>Try again</button></div>
   if (!data) return <Loading />
+  const [, page, id] = path.split('/')
+  if (!state && page === 'group') return <><div className="top"><span className="mark">twiggy <b>genie</b></span></div><JoinGroup code={id} me={null} onJoined={load} /></>
   if (!state) return <Auth onDone={async () => { await load(); scrollTo(0, 0) }} />
 
   const { me, cart, catalog } = state
   const count = cart.items.reduce((n, line) => n + line.quantity, 0)
-  const [, page, id] = path.split('/')
   const section = page === 'track' ? '/orders' : ['genie', 'orders', 'connect', 'rules'].includes(page) ? '/' + page : '/'
   const swapDish = swap && catalog.dishes.find(d => d.dish_id === swap)
 
@@ -150,22 +167,26 @@ export default function App() {
             value={search} onChange={e => { setSearch(e.target.value); if (section !== '/' || page) go('/') }} /></span>
           <nav aria-label="Main">{NAV.map(([to, label, Icon]) => <button key={to} className={`n-${label.toLowerCase().replace(' ', '-')}`} aria-current={section === to ? 'page' : undefined} onClick={() => go(to)}><Icon aria-hidden="true" />{label}</button>)}</nav>
           <button className="btn go cartb" onClick={() => go('/cart')}><ShoppingBag aria-hidden="true" />Cart{count > 0 && <b key={count}>{count}</b>}</button>
+          {!me.email && <button className="btn join" onClick={needAccount}><UserPlus aria-hidden="true" />Sign up</button>}
           <button className="btn out" title={me.email ? `Signed in as ${me.email}` : 'You are using the demo'} onClick={() => state.logOut()}><LogOut aria-hidden="true" /><span>Log out</span></button>
         </header>
         <main>
-          {page === 'shop' ? <Shop key={id} id={id} /> : page === 'cart' ? <Checkout /> : page === 'track' ? <Track key={id} id={id} />
+          {page === 'shop' ? <Shop key={id} id={id} /> : page === 'group' ? <GroupOrder key={id} code={id} /> : page === 'cart' ? <Checkout /> : page === 'track' ? <Track key={id} id={id} />
             : page === 'orders' ? <Orders /> : page === 'connect' ? <Connect /> : page === 'rules' ? <MyRules />
-            : page === 'genie' ? <Genie ask={ask} onAsked={asked} /> : <Home search={search} onSearch={setSearch} onAsk={text => { setAsk(text); go('/genie') }} />}
+            : page === 'genie' ? <Genie key={me.email ?? 'guest'} ask={ask} onAsked={asked} /> : <Home search={search} onSearch={setSearch} onAsk={(text, spoken) => { setAsk({ text, spoken }); go('/genie') }} />}
         </main>
         {page !== 'genie' && <div id="float">
           {isLive(latest) && page !== 'track' && <button onClick={() => go(`/track/${latest!.order_id}`)}><span><b>{STATUS_TEXT[latest!.status]}</b> {latest!.restaurant}</span><b>Track</b></button>}
-          {count > 0 && !['cart', 'track'].includes(page) && <button className="g" onClick={() => go('/cart')}><span><b>{items(count)}</b> from {cart.restaurant}</span><b>View cart, {rupees(cart.total)}</b></button>}
+          {count > 0 && !['cart', 'track', 'group'].includes(page) && <button className="g" onClick={() => go('/cart')}><span><b>{items(count)}</b> from {cart.restaurant}</span><b>View cart, {rupees(cart.total)}</b></button>}
         </div>}
       </div>
       {swapDish && <Modal onClose={() => setSwap(null)}>
         <h2>Start a new cart?</h2><p>Your cart has dishes from {cart.restaurant}. A cart holds one restaurant.</p>
         <button className="btn go wide" onClick={() => { void setItem(swapDish.dish_id, 1, true); setSwap(null) }}>Yes, start with {swapDish.restaurant}</button>
         <button className="btn quiet" onClick={() => setSwap(null)}>Keep my cart</button>
+      </Modal>}
+      {gate && <Modal onClose={() => setGate(false)}>
+        <AccountGate me={me} onDone={async () => { await load(); setGate(false); setMessage('You are logged in. Your cart is ready.') }} />
       </Modal>}
       {leaving && <Modal onClose={() => setLeaving(false)}>
         <h2>Log out of the demo?</h2><p>This guest account has no password, so its cart and orders cannot be opened again.</p>

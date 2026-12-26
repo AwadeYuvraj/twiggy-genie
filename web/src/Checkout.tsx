@@ -1,4 +1,4 @@
-import { Clock, MapPin, ShoppingBag } from 'lucide-react'
+import { Clock, MapPin, ShoppingBag, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, api, type Order, type Preview } from './api'
 import { useApp } from './app-context'
@@ -20,6 +20,7 @@ export function Checkout() {
       <div>
         <button className="lnk" onClick={() => go(`/shop/${cart.restaurant_id}`)}>Add more from {cart.restaurant}</button>
         <h1>Check your order</h1>
+        {cart.group_code && <section className="panel"><h2><Users aria-hidden="true" />Group order is open</h2><p>Friends can still add dishes. If they do, you will see the change before you order.</p><button className="lnk" onClick={() => go(`/group/${cart.group_code}`)}>Open the group order</button></section>}
         <section className="panel"><h2><MapPin aria-hidden="true" />Deliver to</h2><p>{me.address}, {me.city}</p><button className="lnk" onClick={() => go('/rules')}>Change address or rules</button></section>
         {ideas.length > 0 && <section><h2>Goes well with it</h2><div className="items2">{ideas.map(d => <DishRow key={d.dish_id} sizes={[d]} isOpen />)}</div></section>}
       </div>
@@ -30,7 +31,7 @@ export function Checkout() {
 
 /** The bill with every check on it. Approving it is the only way to order from the website. */
 export function Docket() {
-  const { me, cart, onPlaced } = useApp()
+  const { me, cart, onPlaced, needAccount, reloadCart, toast } = useApp()
   const [preview, setPreview] = useState<Preview | null>(null)
   const [secondId, setSecondId] = useState<string | null>(null) // set after the first yes above ₹2,000
   const [error, setError] = useState('')
@@ -55,7 +56,11 @@ export function Docket() {
   }, [])
 
   const secondsLeft = preview ? Math.max(0, Math.round((Date.parse(preview.expires_at) - now) / 1000)) : 0
+  const takeOut = async (dish_id: string, person: string) => {
+    try { await api('POST', `/groups/${cart.group_code}/dishes`, { dish_id, quantity: 0, person }); await reloadCart() } catch (e) { toast((e as ApiError).message) }
+  }
   const approve = async () => {
+    if (!me.email) return needAccount()
     if (!preview || !secondsLeft) return load()
     setBusy(true)
     setError('')
@@ -69,6 +74,7 @@ export function Docket() {
       } else {
         setPreview(null)
         setError(refusal.message)
+        void reloadCart() // a friend may have changed the group order
       }
     } finally {
       setBusy(false)
@@ -81,10 +87,10 @@ export function Docket() {
       <p>{preview ? `About ${preview.eta_minutes} min to ${preview.address}` : 'Checking your order'}</p>
       <ul className="items">
         {cart.items.map(line => (
-          <li key={line.dish_id}>
+          <li key={line.for_person + line.dish_id}>
             <Photo dish={baseName(line.name)} />
             <span className="name"><VegMark type={line.veg_type} /><b>{line.name}</b></span><b>{rupees(line.line_total)}</b>
-            <span className="qty"><Stepper dish={line} /><span>{rupees(line.price)} each</span></span>
+            <span className="qty">{line.for_person ? <><span>{line.quantity} × for {line.for_person}</span><button className="btn sm" onClick={() => takeOut(line.dish_id, line.for_person)}>Take out</button></> : <Stepper dish={line} />}<span>{rupees(line.price)} each</span></span>
             {line.problem && <span className="bad">{line.problem}</span>}
           </li>
         ))}
@@ -98,7 +104,7 @@ export function Docket() {
       {secondId && <div className="hold" role="alert">This is {rupees(cart.total)}, above ₹2,000. One yes is not enough, so please confirm again.</div>}
       {error && <p className="err" role="alert">{error}</p>}
       <button className="btn go wide" disabled={busy || (!preview && !error)} onClick={approve}>
-        {!preview || !secondsLeft ? 'Check again' : secondId ? `Yes, spend ${rupees(cart.total)}` : `Approve and order, ${rupees(cart.total)}`}
+        {!me.email ? `Log in to order, ${rupees(cart.total)}` : !preview || !secondsLeft ? 'Check again' : secondId ? `Yes, spend ${rupees(cart.total)}` : `Approve and order, ${rupees(cart.total)}`}
       </button>
       {preview && <>
         <div className="life"><i style={{ width: `${secondsLeft / 3}%` }} /></div>

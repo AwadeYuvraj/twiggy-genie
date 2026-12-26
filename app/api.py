@@ -9,7 +9,7 @@ from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
-from app import auth, commerce, genie
+from app import auth, commerce, genie, groups, weather
 from app.db import pool
 from app.models import Cart, Catalog, Menu, Order, Preview, SearchResult
 from app.profiles import CITY_CENTRES, Profile
@@ -36,6 +36,7 @@ async def signed_in(
 
 
 User = Annotated[UUID, Depends(signed_in)]
+Session = Annotated[str | None, Cookie(alias=COOKIE)]
 
 
 def _set_cookie(response: Response, token: str) -> None:
@@ -50,6 +51,10 @@ class SignUp(BaseModel):
     password: str = Field(min_length=8, max_length=200)
     name: Name
     profile: Profile
+
+
+class Guest(Profile):
+    name: Name = "Guest"
 
 
 class LogIn(BaseModel):
@@ -75,29 +80,39 @@ class Me(BaseModel):
 
 
 @router.post("/auth/signup", status_code=204)
-async def signup(body: SignUp, response: Response) -> None:
-    token = await auth.sign_up(body.email, body.password, body.name, body.profile, WEB_DAYS)
+async def signup(body: SignUp, response: Response, session: Session = None) -> None:
+    token = await auth.sign_up(body.email, body.password, body.name, body.profile, WEB_DAYS, await auth.guest_behind(session))
     if token is None:
         raise HTTPException(409, "That email already has an account. Log in instead.")
     _set_cookie(response, token)
 
 
 @router.post("/auth/login", status_code=204)
-async def login(body: LogIn, response: Response) -> None:
+async def login(body: LogIn, response: Response, session: Session = None) -> None:
+    """A guest who logs in takes the cart along, as far as the account's own food rules allow."""
     token = await auth.log_in(body.email, body.password, WEB_DAYS)
     if token is None:
         raise HTTPException(401, "That email and password do not match.")
+    if guest_id := await auth.guest_behind(session):
+        user_id, moved = (await auth.find_token(token, ["web"]))["user_id"], False
+        for line in (await commerce.view_cart(guest_id)).items:
+            try:
+                await commerce.add_to_cart(user_id, line.dish_id, line.quantity, set_quantity=True, replace_cart=not moved)
+                moved = True
+            except commerce.CommerceError:
+                pass  # not for this account, such as a dish in another city
+        await auth.log_out(session)
     _set_cookie(response, token)
 
 
 @router.post("/auth/guest", status_code=204)
-async def guest(profile: Profile, response: Response) -> None:
-    """Try the app without an account."""
-    _set_cookie(response, await auth.create_guest(profile, "web", WEB_DAYS))
+async def guest(body: Guest, response: Response) -> None:
+    """Look around without an account."""
+    _set_cookie(response, await auth.create_guest(body, body.name, WEB_DAYS))
 
 
 @router.post("/auth/logout", status_code=204)
-async def logout(response: Response, session: Annotated[str | None, Cookie(alias=COOKIE)] = None) -> None:
+async def logout(response: Response, session: Session = None) -> None:
     if session:
         await auth.log_out(session)
     response.delete_cookie(COOKIE)
@@ -150,6 +165,11 @@ async def search(
     return await commerce.search(
         user, query=query, cuisine=cuisine, max_price=max_price, min_spice=min_spice, max_spice=max_spice,
         min_rating=min_rating, max_eta_minutes=max_eta_minutes, meals_only=meals_only, limit=limit)
+
+
+@router.get("/weather")
+async def weather_now(user: User) -> weather.Weather | None:
+    return await weather.today((await commerce.get_profile(pool(), user))["city"])
 
 
 class CartEdit(BaseModel):
@@ -225,6 +245,54 @@ async def order_events(order_id: str, user: User) -> StreamingResponse:
             current = latest
 
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+# ---------------------------------------------------------------- group orders
+
+class StartGroup(BaseModel):
+    restaurant_id: str
+
+
+class GroupDish(BaseModel):
+    dish_id: str
+    quantity: int = Field(ge=0, le=50)
+    person: str | None = Field(default=None, description="Another person's dish. Only the host may take one out")
+
+
+@router.post("/groups", status_code=201)
+async def start_group(body: StartGroup, user: User) -> groups.Group:
+    return await groups.start(user, body.restaurant_id)
+
+
+@router.get("/groups/{code}/invite")
+async def group_invite(code: str) -> groups.Invite:
+    """The only group route without a login: it tells a friend what they are joining."""
+    return await groups.invite(code)
+
+
+@router.post("/groups/{code}/join")
+async def join_group(code: str, user: User) -> groups.Group:
+    return await groups.join(user, code)
+
+
+@router.get("/groups/{code}")
+async def group(code: str, user: User) -> groups.Group:
+    return await groups.view(user, code)
+
+
+@router.get("/groups/{code}/menu")
+async def group_menu(code: str, user: User) -> Menu:
+    return await groups.menu(user, code)
+
+
+@router.post("/groups/{code}/dishes")
+async def set_group_dish(code: str, body: GroupDish, user: User) -> groups.Group:
+    return await groups.set_dish(user, code, body.dish_id, body.quantity, body.person)
+
+
+@router.delete("/groups/{code}", status_code=204)
+async def end_group(code: str, user: User) -> None:
+    await groups.end(user, code)
 
 
 # ---------------------------------------------------------------- Genie

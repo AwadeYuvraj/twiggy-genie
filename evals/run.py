@@ -27,9 +27,9 @@ class Customer:
     def __init__(self, url: str, profile: dict):
         self.web = httpx.Client(base_url=url, timeout=90)
         rules = {"diet": profile["diet"], "allergens": profile["allergens"], "city": profile["city"], "budget": profile.get("budget") or 500}
-        login = self.web.post("/api/v1/auth/guest", json=rules)
+        login = self.web.post("/api/eval/token", json=rules)
         login.raise_for_status()
-        self.headers = {"Cookie": f"twiggy_session={login.cookies['twiggy_session']}"}
+        self.headers = {"Authorization": f"Bearer {login.json()['token']}"}
         self.replies: list[dict] = []
 
     def say(self, text: str) -> dict:

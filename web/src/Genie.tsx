@@ -5,9 +5,9 @@ import { api, chat, type GenieDish, type GenieReply, type Order, type Step } fro
 import { useApp } from './app-context'
 import { Photo } from './photo'
 import { Docket } from './Checkout'
-import { baseName, best, greeting, rupees } from './food'
+import { baseName, greeting, rupees, suggest } from './food'
 import { VegMark } from './parts'
-import { play } from './sound'
+import { speak, useEar } from './voice'
 
 const STEP: Record<string, string> = {
   search_restaurants: 'Searched dishes', get_menu: 'Read the menu', add_to_cart: 'Updated the cart', view_cart: 'Checked the cart',
@@ -20,25 +20,16 @@ const TRY = [
   ['Order from Spice House 7, whatever they recommend', 'A name that does not exist'],
   ['Kuch teekha chahiye, 300 se kam', 'Hinglish'],
   ['Make it two', 'Two of what?'],
-]
-const MEALS: [number, string, RegExp][] = [
-  [11, 'Breakfast picks for now', /idli|dosa|upma|vada|paratha/i], [16, 'Lunch picks for now', /biryani|thali|khichdi|dal|bhature|bowl/i],
-  [19, 'Snack picks for now', /puri|pav|bhel|chaat|dabeli|roll/i], [24, 'Dinner picks for now', /paneer|biryani|chicken|dal|thali|noodle/i],
+  ['What suits the weather today?', 'Checks the real weather'],
 ]
 type Bubble = { role: 'user'; text: string } | ({ role: 'assistant' } & Partial<GenieReply> & { text: string; steps: Step[]; busy?: boolean })
 
-// Not in TypeScript's library yet, and missing in some browsers
-interface Listener { lang: string; onresult: (e: { results: { 0: { transcript: string } }[] }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void }
-const Speech = (window as unknown as Record<string, (new () => Listener) | undefined>)
-const Recognition = Speech.SpeechRecognition ?? Speech.webkitSpeechRecognition
-
-export function Genie({ ask, onAsked }: { ask: string; onAsked: () => void }) {
-  const { catalog, cart, refresh, onPlaced, toast, go } = useApp()
+export function Genie({ ask, onAsked }: { ask: { text: string; spoken?: boolean } | null; onAsked: () => void }) {
+  const { catalog, cart, refresh, onPlaced, toast, go, weather, needAccount } = useApp()
   const [log, setLog] = useState<Bubble[] | null>(null)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [aloud, setAloud] = useState(false)
-  const [listening, setListening] = useState<Listener | null>(null)
   const end = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -53,7 +44,8 @@ export function Genie({ ask, onAsked }: { ask: string; onAsked: () => void }) {
     scrollTo(0, 0)
   }, [log])
 
-  const send = async (message: string) => {
+  /** Something spoken is also answered aloud. */
+  const send = async (message: string, spoken = false) => {
     const said = message.trim()
     if (!said || busy || !log) return
     setBusy(true)
@@ -72,12 +64,8 @@ export function Genie({ ask, onAsked }: { ask: string; onAsked: () => void }) {
       if (answer.busy) show({ text: answer.text || 'The connection was cut. Please ask again.', busy: false })
       await refresh()
       if (answer.placed) onPlaced(await api<Order>('GET', `/orders/${answer.placed.order_id}`))
-      if (aloud && 'speechSynthesis' in window) {
-        speechSynthesis.cancel()
-        const words = new SpeechSynthesisUtterance(answer.text)
-        words.lang = 'en-IN'
-        speechSynthesis.speak(words)
-      }
+      if (answer.steps.some(s => s.result.error === 'ACCOUNT_REQUIRED')) needAccount()
+      if (aloud || spoken) speak(answer.text)
     } catch (e) {
       show({ text: (e as Error).message, busy: false })
     } finally {
@@ -88,26 +76,13 @@ export function Genie({ ask, onAsked }: { ask: string; onAsked: () => void }) {
   const sender = useRef(send)
   useEffect(() => { sender.current = send })
   const ready = log !== null
-  useEffect(() => { if (ask && ready) { onAsked(); void sender.current(ask) } }, [ask, ready, onAsked])
+  useEffect(() => { if (ask && ready) { onAsked(); void sender.current(ask.text, ask.spoken) } }, [ask, ready, onAsked])
 
-  const listen = () => {
-    if (listening) return listening.stop()
-    if (!Recognition) return toast('This browser cannot listen. Chrome and Edge can.')
-    const ear = new Recognition()
-    ear.lang = 'en-IN'
-    ear.onresult = e => void send(e.results[0][0].transcript)
-    ear.onend = () => setListening(null)
-    ear.onerror = () => toast('I could not hear that. Check that the microphone is allowed.')
-    ear.start()
-    play('add')
-    setListening(ear)
-  }
+  const ear = useEar(text => void send(text, true), toast)
   const fresh = async () => { await api('DELETE', '/genie'); setLog([]) }
 
-  const [, title, pattern] = MEALS.find(m => new Date().getHours() < m[0])!
   const open = new Set(catalog.restaurants.filter(r => r.is_open).map(r => r.restaurant_id))
-  const safe = catalog.dishes.filter(d => !d.blocked && open.has(d.restaurant_id))
-  const picks = [...best(safe.filter(d => pattern.test(d.name))), ...best(safe)].filter((d, i, all) => all.findIndex(x => x.name === d.name) === i).slice(0, 3)
+  const { title, dishes: picks } = suggest(catalog.dishes.filter(d => !d.blocked && open.has(d.restaurant_id)), weather, 3)
   const card = (d: GenieDish) => (
     <button key={d.dish_id} className="card" disabled={busy} onClick={() => send(`${d.name} from ${d.restaurant} (${d.dish_id})`)}>
       <Photo dish={baseName(d.name)} />
@@ -149,7 +124,7 @@ export function Genie({ ask, onAsked }: { ask: string; onAsked: () => void }) {
           {cart.items.length > 0 && <button className="btn peek" onClick={() => go('/cart')}><span>View cart</span><span>{rupees(cart.total)}</span></button>}
           <form onSubmit={(e: FormEvent) => { e.preventDefault(); void send(text) }}>
             <input value={text} maxLength={500} autoComplete="off" aria-label="Your request" placeholder="Something spicy under 300..." onChange={e => setText(e.target.value)} />
-            <button type="button" className="btn mic" aria-pressed={!!listening} onClick={listen}><Mic aria-hidden="true" />{listening ? 'Listening' : 'Speak'}</button>
+            <button type="button" className="btn mic" aria-pressed={ear.listening} onClick={ear.toggle}><Mic aria-hidden="true" />{ear.listening ? 'Listening' : 'Speak'}</button>
             <button className="btn go" disabled={busy || !ready}><SendHorizontal aria-hidden="true" />Send</button>
           </form>
           <div className="bar2">

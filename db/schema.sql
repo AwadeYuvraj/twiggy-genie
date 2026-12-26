@@ -7,6 +7,7 @@ create table users (
   email text unique,                       -- null for users made by /api/eval/token
   password_hash text,                      -- argon2id
   is_eval boolean not null default false,
+  guest boolean not null default false,    -- looking around on the website: may fill a cart, not order
   created_at timestamptz not null default now(),
   check (is_eval or (email is not null and password_hash is not null))
 );
@@ -58,7 +59,7 @@ create table carts (
 create table cart_items (
   user_id uuid not null references carts on delete cascade,
   dish_id text not null references dishes,
-  for_person text not null default '',     -- group orders
+  for_person text not null default '',     -- a friend in a group order, or empty for the user
   quantity smallint not null check (quantity between 1 and 50),
   primary key (user_id, dish_id, for_person)
 );
@@ -90,6 +91,22 @@ create table order_items (                 -- copies name and price, so history 
   for_person text not null default '',
   name text not null, price integer not null, quantity smallint not null,
   primary key (order_id, dish_id, for_person)
+);
+create table groups (                      -- one shared link to add dishes to the host's cart
+  code text primary key,                   -- random, part of the link
+  host_id uuid not null references users on delete cascade,
+  restaurant_id text not null references restaurants,
+  order_id uuid references orders on delete cascade,  -- filled in once the host has ordered
+  created_at timestamptz not null default now()
+);
+create unique index one_open_group on groups (host_id) where order_id is null;
+create table group_members (
+  code text not null references groups on delete cascade,
+  user_id uuid not null references users on delete cascade,
+  name text not null,                      -- marks this friend's lines in the cart
+  joined_at timestamptz not null default now(),
+  primary key (code, user_id),
+  unique (code, name)
 );
 create table messages (
   id bigint generated always as identity primary key,

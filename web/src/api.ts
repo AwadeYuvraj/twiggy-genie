@@ -17,15 +17,22 @@ export interface Restaurant {
 export interface Catalog { restaurants: Restaurant[]; dishes: Dish[] }
 export interface CartLine {
   dish_id: string; name: string; veg_type: Dish['veg_type']; quantity: number; price: number; line_total: number; problem: string | null
+  for_person: string // a friend in a group order, or empty
 }
-export interface Cart { restaurant_id: string | null; restaurant: string | null; items: CartLine[]; total: number; max_total: number | null }
+export interface Cart { restaurant_id: string | null; restaurant: string | null; items: CartLine[]; total: number; max_total: number | null; group_code: string | null }
+export interface Weather { kind: 'rain' | 'hot' | 'cold' | 'mild'; degrees: number }
+export interface Invite { host: string; restaurant: string; city: string; ordered: boolean }
+export interface Group {
+  code: string; host: string; restaurant: string; is_host: boolean; my_name: string; friends: string[]; cart: Cart
+  status: Status | null; eta_minutes: number | null
+}
 export interface Preview {
   confirmation_id: string; expires_at: string; cart: Cart; address: string; eta_minutes: number
   over_usual_budget: boolean; needs_second_yes: boolean
 }
 export interface Order {
   order_id: string; status: Status; restaurant_id: string; restaurant: string; total: number; address: string
-  items: { dish_id: string; name: string; quantity: number; price: number }[]
+  items: { dish_id: string; name: string; quantity: number; price: number; for_person: string }[]
   eta_minutes: number; placed_at: string; age_seconds: number; can_cancel: boolean; stars: number | null
 }
 

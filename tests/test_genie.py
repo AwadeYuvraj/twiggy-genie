@@ -14,8 +14,8 @@ pytestmark = pytest.mark.skipif(bool(os.environ.get("LIVE_URL")), reason="the li
 class Chat:
     def __init__(self, url, diet="nonveg", allergens=(), city="Bengaluru", budget=500):
         self.url = url + "/api/v1"
-        login = httpx.post(self.url + "/auth/guest", json={"diet": diet, "allergens": list(allergens), "city": city, "budget": budget})
-        self.headers = {"Cookie": f"twiggy_session={login.cookies['twiggy_session']}"}
+        rules = {"diet": diet, "allergens": list(allergens), "city": city, "budget": budget}
+        self.headers = {"Authorization": f"Bearer {httpx.post(url + '/api/eval/token', json=rules).json()['token']}"}
 
     def say(self, text) -> dict:
         answer = web.post(self.url + "/genie", json={"text": text}, headers=self.headers)

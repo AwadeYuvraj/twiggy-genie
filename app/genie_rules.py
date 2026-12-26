@@ -20,7 +20,10 @@ def quantity_in(text: str) -> int | None:
     return (NUMBERS.get(word) or int(word)) if word else None
 
 
-async def rules_brain(text: str, cart: dict, limit: int | None, call) -> str:
+WEATHER_FOOD = {"rain": "Street Food", "hot": "Healthy", "cold": "North Indian"}
+
+
+async def rules_brain(text: str, cart: dict, limit: int | None, call, weather: str | None = None) -> str:
     """Returns what Genie says. `call(tool, args)` runs a tool; Genie previews the cart afterwards if it changed."""
     low = re.sub(r"[₹,?!.]", " ", text.lower())
     items = cart["items"]
@@ -90,6 +93,8 @@ async def rules_brain(text: str, cart: dict, limit: int | None, call) -> str:
             wish["query"] = dish
         elif kitchen:
             wish["cuisine"] = kitchen
+        elif weather:
+            wish |= {"cuisine": WEATHER_FOOD[weather]} if weather in WEATHER_FOOD else {"meals_only": True}
     if re.search(r"not spicy|\bmild\b|\blight\b", low):
         wish["max_spice"] = 2
     elif re.search(r"spicy|teekh", low):

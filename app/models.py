@@ -72,6 +72,7 @@ class CartLine(BaseModel):
     quantity: int
     price: int = Field(description="Price of one, in rupees")
     line_total: int
+    for_person: str = Field(default="", description="A friend in a group order. Empty for the user's own dishes")
     problem: str | None = Field(default=None, description="Why this line can no longer be ordered")
 
 
@@ -81,6 +82,7 @@ class Cart(BaseModel):
     items: list[CartLine]
     total: int = Field(description="In rupees. There are no extra fees")
     max_total: int | None = Field(default=None, description="Spending limit the user gave for this order")
+    group_code: str | None = Field(default=None, description="Set while friends can add dishes through a shared link")
 
 
 class Preview(BaseModel):
@@ -98,6 +100,7 @@ class OrderLine(BaseModel):
     name: str
     quantity: int
     price: int
+    for_person: str = Field(default="", description="A friend in a group order")
 
 
 class Order(BaseModel):
